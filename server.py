@@ -81,9 +81,14 @@ class FormasiHandler(BaseHTTPRequestHandler):
         if parsed.path == "/data/logos.json":
             self._send_file(LOGOS_FILE)
             return
-        if parsed.path.startswith("/assets/logos/"):
-            fname = Path(parsed.path).name
-            self._send_file(LOGOS_DIR / fname)
+        if parsed.path.startswith("/assets/"):
+            rel_path = parsed.path.lstrip("/")
+            target = (ROOT_DIR / rel_path).resolve()
+            assets_root = (ROOT_DIR / "assets").resolve()
+            if target.is_relative_to(assets_root):
+                self._send_file(target)
+                return
+            self.send_error(HTTPStatus.FORBIDDEN, "Forbidden")
             return
         if parsed.path == "/api/formasi":
             try:
