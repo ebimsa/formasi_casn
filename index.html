@@ -707,7 +707,6 @@
         </div>
       </div>
       <div class="header-actions">
-        <button class="header-link" id="btnRefresh" type="button">Sinkronkan Data Terbaru</button>
         <button class="header-link" id="btnExportCsv" type="button">Unduh Data (CSV)</button>
         <a class="header-link" href="https://daftar-sscasn.bkn.go.id/login" target="_blank" rel="noopener">Buka SSCASN ↗</a>
       </div>
@@ -785,7 +784,6 @@
 
     const els = {
       updatedAt: document.getElementById("updatedAt"),
-      btnRefresh: document.getElementById("btnRefresh"),
       btnExportCsv: document.getElementById("btnExportCsv"),
       btnResetAll: document.getElementById("btnResetAll"),
       filterContainer: document.getElementById("filterContainer"),
@@ -1229,26 +1227,36 @@
       URL.revokeObjectURL(url);
     }
 
-    async function loadFormasi(refresh = false) {
-      els.btnRefresh.disabled = true;
-      els.btnRefresh.textContent = refresh ? "Menyinkronkan data..." : "Memuat data...";
+    const DATA_FETCHED_AT = "29 November 2026, 13:13 WIB";
+
+    function normalizeLogos(rawLogos) {
+      const normalized = {};
+      for (const [name, src] of Object.entries(rawLogos || {})) {
+        normalized[name] = typeof src === "string" ? src.replace(/^\/+/, "") : src;
+      }
+      return normalized;
+    }
+
+    async function loadFormasi() {
+      els.updatedAt.textContent = "Memuat data formasi...";
       try {
-        const res = await fetch(refresh ? "/api/refresh" : "/api/formasi", {
-          method: refresh ? "POST" : "GET",
-        });
-        const payload = await res.json();
-        if (!res.ok) throw new Error(payload.error || "Gagal memuat data");
-        agencyLogos = payload.logos || {};
+        const [formasiRes, logosRes] = await Promise.all([
+          fetch("data/formasi.json"),
+          fetch("data/logos.json").catch(() => null),
+        ]);
+        if (!formasiRes.ok) throw new Error(`Gagal memuat data (${formasiRes.status})`);
+        const payload = await formasiRes.json();
+        const logosPayload = logosRes && logosRes.ok ? await logosRes.json() : {};
+        agencyLogos = normalizeLogos(logosPayload);
         allRows = normalizeRows(payload.data || []);
-        els.updatedAt.textContent = `Menampilkan ${payload.count.toLocaleString("id-ID")} data formasi • Pembaruan terakhir: ${payload.updated_at}`;
+        const fetchedAt = payload.updated_at || DATA_FETCHED_AT;
+        els.updatedAt.textContent = `Menampilkan ${allRows.length.toLocaleString("id-ID")} data formasi • Data diambil pada: ${fetchedAt}`;
         visibleLimit = PAGE_SIZE;
         renderFilters();
         applyFiltersAndSort();
       } catch (err) {
+        els.updatedAt.textContent = "Gagal memuat data formasi.";
         alert("Terjadi kesalahan: " + err.message);
-      } finally {
-        els.btnRefresh.disabled = false;
-        els.btnRefresh.textContent = "Sinkronkan Data Terbaru";
       }
     }
 
@@ -1358,10 +1366,9 @@
       renderCards();
     });
 
-    els.btnRefresh.addEventListener("click", () => loadFormasi(true));
     els.btnExportCsv.addEventListener("click", exportFilteredCsv);
 
-    loadFormasi(false);
+    loadFormasi();
   </script>
 </body>
 </html>
