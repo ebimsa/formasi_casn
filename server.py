@@ -72,6 +72,12 @@ class FormasiHandler(BaseHTTPRequestHandler):
         if parsed.path in ("/", "/index.html"):
             self._send_file(INDEX_FILE)
             return
+        if parsed.path == "/data/formasi.json":
+            self._send_file(DATA_FILE)
+            return
+        if parsed.path == "/data/logos.json":
+            self._send_file(LOGOS_FILE)
+            return
         if parsed.path.startswith("/assets/logos/"):
             fname = Path(parsed.path).name
             self._send_file(LOGOS_DIR / fname)
