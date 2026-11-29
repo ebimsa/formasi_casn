@@ -1,0 +1,114 @@
+"""Local HTTP server for the SSCASN Formasi Explorer UI."""
+
+from __future__ import annotations
+
+import json
+import mimetypes
+from datetime import datetime
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlparse
+
+from fetch_data import fetch_and_save
+
+ROOT_DIR = Path(__file__).resolve().parent
+DATA_FILE = ROOT_DIR / "data" / "formasi.json"
+LOGOS_FILE = ROOT_DIR / "data" / "logos.json"
+LOGOS_DIR = ROOT_DIR / "assets" / "logos"
+INDEX_FILE = ROOT_DIR / "index.html"
+
+
+def read_logos() -> dict[str, str]:
+    """Load local agency logo path mapping if available."""
+    if LOGOS_FILE.exists():
+        return json.loads(LOGOS_FILE.read_text(encoding="utf-8"))
+    return {}
+
+
+def read_local_formasi() -> dict:
+    """Load cached formasi JSON from disk, fetching if missing."""
+    if not DATA_FILE.exists():
+        fetch_and_save(DATA_FILE)
+    payload = json.loads(DATA_FILE.read_text(encoding="utf-8"))
+    mtime = datetime.fromtimestamp(DATA_FILE.stat().st_mtime).strftime("%Y-%m-%d %H:%M:%S")
+    return {
+        "updated_at": mtime,
+        "count": len(payload.get("data", [])),
+        "data": payload.get("data", []),
+        "logos": read_logos(),
+    }
+
+
+class FormasiHandler(BaseHTTPRequestHandler):
+    """Serve the single-page UI and local JSON/refresh endpoints."""
+
+    def _send_json(self, body: dict, status: int = HTTPStatus.OK) -> None:
+        encoded = json.dumps(body, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(encoded)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(encoded)
+
+    def _send_file(self, path: Path) -> None:
+        if not path.exists() or not path.is_file():
+            self.send_error(HTTPStatus.NOT_FOUND, "File not found")
+            return
+        content = path.read_bytes()
+        mime, _ = mimetypes.guess_type(str(path))
+        content_type = mime or "application/octet-stream"
+        if content_type.startswith("text/") or content_type == "application/javascript":
+            content_type = f"{content_type}; charset=utf-8"
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(content)))
+        self.end_headers()
+        self.wfile.write(content)
+
+    def do_GET(self) -> None:
+        parsed = urlparse(self.path)
+        if parsed.path in ("/", "/index.html"):
+            self._send_file(INDEX_FILE)
+            return
+        if parsed.path.startswith("/assets/logos/"):
+            fname = Path(parsed.path).name
+            self._send_file(LOGOS_DIR / fname)
+            return
+        if parsed.path == "/api/formasi":
+            try:
+                self._send_json(read_local_formasi())
+            except Exception as exc:  # noqa: BLE001
+                self._send_json({"error": str(exc)}, HTTPStatus.INTERNAL_SERVER_ERROR)
+            return
+        self.send_error(HTTPStatus.NOT_FOUND, "Not found")
+
+    def do_POST(self) -> None:
+        parsed = urlparse(self.path)
+        if parsed.path == "/api/refresh":
+            try:
+                fetch_and_save(DATA_FILE)
+                self._send_json(read_local_formasi())
+            except Exception as exc:  # noqa: BLE001
+                self._send_json({"error": str(exc)}, HTTPStatus.BAD_GATEWAY)
+            return
+        self.send_error(HTTPStatus.NOT_FOUND, "Not found")
+
+    def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+        return
+
+
+def main(host: str = "127.0.0.1", port: int = 8765) -> None:
+    server = ThreadingHTTPServer((host, port), FormasiHandler)
+    print(f"SSCASN Formasi Explorer running at http://{host}:{port}")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nServer stopped.")
+    finally:
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()
