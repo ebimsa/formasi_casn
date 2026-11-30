@@ -1,18 +1,18 @@
 {
   "metadata": {
-    "version": "1.0.0",
+    "version": "1.1.0",
     "updated_at": "30 November 2026",
     "sources": [
       "UU No. 20 Tahun 2023 tentang Aparatur Sipil Negara",
-      "PermenPANRB No. 1 Tahun 2023 tentang Jabatan Fungsional (Pasal 27 Perpindahan Diagonal)",
+      "PermenPANRB No. 1 Tahun 2023 tentang Jabatan Fungsional",
       "KepmenPANRB No. 1103 Tahun 2022 tentang Nomenklatur Jabatan Pelaksana",
-      "PERMA No. 1 Tahun 2021 tentang Pengadaan Hakim (Analis Perkara Peradilan)"
+      "PERMA No. 1 Tahun 2021 tentang Pengadaan Hakim"
     ]
   },
   "tiers": {
     "pejabat_tinggi": {
       "key": "pejabat_tinggi",
-      "label": "Peluang Tinggi Pejabat / Kepala (JF Strategis & Kader Khusus)",
+      "label": "Berpeluang Jadi Pejabat atau Kepala",
       "short_badge": "Peluang Pejabat",
       "badge_class": "badge-career-top",
       "anti_mentok": true,
@@ -20,23 +20,23 @@
     },
     "jf_ahli_panjang": {
       "key": "jf_ahli_panjang",
-      "label": "Jenjang Panjang s.d. Madya/Utama & Kepala UPT (JF Keahlian)",
-      "short_badge": "JF Ahli",
+      "label": "Karir Panjang Hingga Golongan IV",
+      "short_badge": "Karir Panjang",
       "badge_class": "badge-career-long",
       "anti_mentok": true,
       "order": 2
     },
     "jp_kader": {
       "key": "jp_kader",
-      "label": "Staf Kader Birokrasi — Perlu Promosi / Alih JF (JP S-1)",
-      "short_badge": "JP Kader",
+      "label": "Staf S-1, Perlu Naik atau Pindah Jalur",
+      "short_badge": "Staf S-1",
       "badge_class": "badge-career-mid",
       "anti_mentok": false,
       "order": 3
     },
     "terbatas_mentok": {
       "key": "terbatas_mentok",
-      "label": "Terbatas / Rentan Mentok Pangkat (Terampil, Pemula, Operasional, PPPK)",
+      "label": "Terbatas atau Mentok di Pangkat",
       "short_badge": "Rentan Mentok",
       "badge_class": "badge-career-limit",
       "anti_mentok": false,
@@ -76,74 +76,74 @@
       "kantor pencarian",
       "kantor bahasa"
     ],
-    "central_label": "Unit Pusat / Kementerian",
-    "regional_label": "Kanwil / UPT / Daerah"
+    "central_label": "Kantor Pusat",
+    "regional_label": "Daerah atau UPT"
   },
   "special_roles": [
     {
       "id": "analis_perkara_peradilan_ma",
       "match_jabatan": ["ANALIS PERKARA PERADILAN"],
       "tier": "pejabat_tinggi",
-      "entry_grade": "III/a (CPNS S-1 → Calon Hakim)",
-      "ceiling_grade": "IV/e (Hakim Agung / Ketua Pengadilan)",
+      "entry_grade": "Golongan III/a · CPNS S-1 Jalur Calon Hakim",
+      "ceiling_grade": "Golongan IV/e · Hakim Agung",
       "ladder": [
         "CPNS Analis Perkara Peradilan",
-        "Seleksi & Diklat Calon Hakim (PPCK)",
-        "Hakim Pengadilan Tingkat Pertama",
-        "Hakim Tinggi / Ketua Pengadilan",
-        "Hakim Agung (MA)"
+        "Pendidikan Calon Hakim",
+        "Hakim Tingkat Pertama",
+        "Hakim Tinggi atau Ketua Pengadilan",
+        "Hakim Agung"
       ],
-      "target_head": "Hakim Tingkat Pertama → Wakil/Ketua Pengadilan → Hakim Tinggi → Hakim Agung",
+      "target_head": "Hakim Tingkat Pertama, Wakil atau Ketua Pengadilan, Hakim Tinggi, hingga Hakim Agung.",
       "regulation": "PERMA No. 1 Tahun 2021 tentang Pengadaan Hakim",
-      "note": "Meski berkode JP saat masuk CPNS, posisi ini merupakan gerbang resmi kader Calon Hakim di Mahkamah Agung RI."
+      "note": "Meski tercatat sebagai Jabatan Pelaksana saat masuk CPNS, posisi ini merupakan jalur resmi rekrutmen Calon Hakim di Mahkamah Agung RI."
     },
     {
       "id": "jaksa_kejaksaan",
       "match_jabatan": ["Jaksa Ahli Pertama"],
       "tier": "pejabat_tinggi",
-      "entry_grade": "III/a (Ajun Jaksa)",
-      "ceiling_grade": "IV/e (Jaksa Utama)",
+      "entry_grade": "Golongan III/a · Ajun Jaksa",
+      "ceiling_grade": "Golongan IV/e · Jaksa Utama",
       "ladder": [
-        "Jaksa Ahli Pertama (III/a–III/b)",
-        "Jaksa Ahli Muda (III/c–III/d)",
-        "Jaksa Ahli Madya (IV/a–IV/c)",
-        "Jaksa Ahli Utama (IV/d–IV/e)"
+        "Jaksa Ahli Pertama · III/a–III/b",
+        "Jaksa Ahli Muda · III/c–III/d",
+        "Jaksa Ahli Madya · IV/a–IV/c",
+        "Jaksa Ahli Utama · IV/d–IV/e"
       ],
-      "target_head": "Kasi Pidum/Pidsus → Kepala Kejaksaan Negeri (Kajari) → Kepala Kejaksaan Tinggi (Kajati) → Jaksa Agung Muda",
-      "regulation": "Peraturan Kejaksaan RI tentang JF Jaksa & UU Kejaksaan",
-      "note": "Jalur karir fungsional dan struktural pimpinan di Kejaksaan RI terbuka panjang hingga golongan puncak IV/e."
+      "target_head": "Kepala Seksi, Kepala Kejaksaan Negeri, Kepala Kejaksaan Tinggi, hingga Jaksa Agung Muda.",
+      "regulation": "Peraturan Kejaksaan RI tentang Jabatan Fungsional Jaksa",
+      "note": "Jalur karir fungsional dan kepemimpinan struktural di Kejaksaan RI terbuka panjang hingga golongan puncak IV/e."
     },
     {
       "id": "diplomat_kemlu",
       "match_jabatan": ["Diplomat Ahli Pertama"],
       "tier": "pejabat_tinggi",
-      "entry_grade": "III/a (Atase / Diplomat Pertama)",
-      "ceiling_grade": "IV/e (Diplomat Ahli Utama)",
+      "entry_grade": "Golongan III/a · Diplomat Pertama",
+      "ceiling_grade": "Golongan IV/e · Diplomat Ahli Utama",
       "ladder": [
-        "Diplomat Ahli Pertama (III/a–III/b)",
-        "Diplomat Ahli Muda (III/c–III/d)",
-        "Diplomat Ahli Madya (IV/a–IV/c)",
-        "Diplomat Ahli Utama (IV/d–IV/e)"
+        "Diplomat Ahli Pertama · III/a–III/b",
+        "Diplomat Ahli Muda · III/c–III/d",
+        "Diplomat Ahli Madya · IV/a–IV/c",
+        "Diplomat Ahli Utama · IV/d–IV/e"
       ],
-      "target_head": "Kepala Seksi / Direktur di Kemlu → Konsul Jenderal → Duta Besar LBBP / Kepala Perwakilan RI",
-      "regulation": "PermenPANRB No. 4 Tahun 2018 & Permenlu No. 6 Tahun 2024",
-      "note": "Kenaikan ke Diplomat Ahli Utama mensyaratkan penugasan kepemimpinan di perwakilan RI (Kepala Perwakilan / Dubes LBBP / Konjen)."
+      "target_head": "Kepala Seksi atau Direktur di Kemenlu, Konsul Jenderal, hingga Duta Besar dan Kepala Perwakilan RI.",
+      "regulation": "PermenPANRB No. 4 Tahun 2018 dan Permenlu No. 6 Tahun 2024",
+      "note": "Untuk naik ke jenjang Diplomat Ahli Utama, diplomat wajib pernah atau sedang memimpin perwakilan RI di luar negeri sebagai Duta Besar, Kepala Perwakilan, atau Konsul Jenderal."
     },
     {
       "id": "dosen_ptn",
       "match_jabatan": ["Dosen Asisten Ahli", "Dosen Lektor"],
       "tier": "pejabat_tinggi",
-      "entry_grade": "III/b – III/c (S-2 / S-3)",
-      "ceiling_grade": "IV/e (Guru Besar / Profesor)",
+      "entry_grade": "Golongan III/b – III/c · Lulusan S-2 atau S-3",
+      "ceiling_grade": "Golongan IV/e · Guru Besar",
       "ladder": [
-        "Asisten Ahli (III/b)",
-        "Lektor (III/c–III/d)",
-        "Lektor Kepala (IV/a–IV/c)",
-        "Profesor / Guru Besar (IV/d–IV/e)"
+        "Asisten Ahli · III/b",
+        "Lektor · III/c–III/d",
+        "Lektor Kepala · IV/a–IV/c",
+        "Profesor / Guru Besar · IV/d–IV/e"
       ],
-      "target_head": "Ketua Program Studi → Ketua Jurusan → Dekan Fakultas → Wakil Rektor / Rektor",
-      "regulation": "UU No. 14 Tahun 2005 tentang Guru & Dosen & PermenPANRB JF Dosen",
-      "note": "Dosen berkarir akademik hingga Guru Besar (IV/e) dan berpeluang menduduki tugas tambahan pimpinan perguruan tinggi."
+      "target_head": "Ketua Program Studi, Ketua Jurusan, Dekan Fakultas, hingga Wakil Rektor atau Rektor.",
+      "regulation": "UU No. 14 Tahun 2005 tentang Guru dan Dosen",
+      "note": "Dosen meniti jenjang akademik hingga Guru Besar di golongan IV/e dan berpeluang menjabat pimpinan di perguruan tinggi."
     },
     {
       "id": "jf_it_strategis",
@@ -156,17 +156,17 @@
         "Analis Data Ilmiah Ahli Pertama"
       ],
       "tier": "pejabat_tinggi",
-      "entry_grade": "III/a (Ahli Pertama)",
-      "ceiling_grade": "IV/e (Ahli Utama)",
+      "entry_grade": "Golongan III/a · Ahli Pertama",
+      "ceiling_grade": "Golongan IV/e · Ahli Utama",
       "ladder": [
-        "Ahli Pertama (III/a–III/b)",
-        "Ahli Muda (III/c–III/d)",
-        "Ahli Madya (IV/a–IV/c)",
-        "Ahli Utama (IV/d–IV/e)"
+        "Ahli Pertama · III/a–III/b",
+        "Ahli Muda · III/c–III/d",
+        "Ahli Madya · IV/a–IV/c",
+        "Ahli Utama · IV/d–IV/e"
       ],
-      "target_head": "Kasubbag/Kasi TI → Kepala Bidang TI / Kepala Pusat Data & Sistem Informasi (Pusdatin) → JPT Pratama",
-      "regulation": "PermenPANRB No. 32/2020 (Prakom), No. 6/2020 (Manggala), No. 17/2023 (SPBE), No. 18/2019 (Sandiman), No. 86/2020 (Data Ilmiah) & PermenPANRB No. 1/2023",
-      "note": "Seluruhnya mencapai Ahli Utama (IV/e) dan strategis untuk perpindahan diagonal ke Kepala Bidang/Pusat TI atau JPT Pratama."
+      "target_head": "Kepala Seksi TI, Kepala Bidang TI, Kepala Pusat Data dan Informasi, hingga Jabatan Pimpinan Tinggi Pratama.",
+      "regulation": "PermenPANRB No. 32/2020, No. 6/2020, No. 17/2023, No. 18/2019, No. 86/2020, dan No. 1/2023",
+      "note": "Jenjang fungsionalnya tembus hingga Ahli Utama di golongan IV/e dan dapat pindah jalur menjadi pimpinan unit teknologi informasi."
     },
     {
       "id": "jf_strategis_kebijakan_keuangan_hukum",
@@ -194,32 +194,32 @@
         "Pranata Hubungan Masyarakat Ahli Pertama"
       ],
       "tier": "pejabat_tinggi",
-      "entry_grade": "III/a (Ahli Pertama)",
-      "ceiling_grade": "IV/e (Ahli Utama)",
+      "entry_grade": "Golongan III/a · Ahli Pertama",
+      "ceiling_grade": "Golongan IV/e · Ahli Utama",
       "ladder": [
-        "Ahli Pertama (III/a–III/b)",
-        "Ahli Muda (III/c–III/d)",
-        "Ahli Madya (IV/a–IV/c)",
-        "Ahli Utama (IV/d–IV/e)"
+        "Ahli Pertama · III/a–III/b",
+        "Ahli Muda · III/c–III/d",
+        "Ahli Madya · IV/a–IV/c",
+        "Ahli Utama · IV/d–IV/e"
       ],
-      "target_head": "Kasubbag/Kasi (Pengawas) → Kepala Bagian / Kepala Bidang / Kepala Perwakilan (Administrator) → Kepala Biro / Direktur / Kepala Pusat (JPT Pratama)",
-      "regulation": "PermenPANRB No. 1/2023 Pasal 27 (Perpindahan Diagonal) & PermenPANRB masing-masing JF",
-      "note": "Berada di fungsi inti kebijakan, anggaran, pengawasan, SDM, & hukum. Panjang hingga IV/e dan berpeluang tinggi promosi diagonal ke jabatan manajerial."
+      "target_head": "Kasubbag atau Kepala Seksi, Kepala Bagian atau Kepala Bidang, hingga Kepala Biro, Direktur, atau Kepala Pusat.",
+      "regulation": "PermenPANRB No. 1 Tahun 2023 dan aturan jabatan fungsional terkait",
+      "note": "Posisi ini menangani kebijakan, anggaran, pengawasan, SDM, atau hukum. Pangkat tembus hingga IV/e dan paling dekat dengan promosi ke jabatan pimpinan."
     },
     {
       "id": "jf_apbn_madya",
       "match_jabatan": ["Analis Pengelolaan Keuangan APBN Ahli Pertama"],
       "tier": "pejabat_tinggi",
-      "entry_grade": "III/a (Ahli Pertama)",
-      "ceiling_grade": "IV/c (Ahli Madya)",
+      "entry_grade": "Golongan III/a · Ahli Pertama",
+      "ceiling_grade": "Golongan IV/c · Ahli Madya",
       "ladder": [
-        "Ahli Pertama (III/a–III/b)",
-        "Ahli Muda (III/c–III/d)",
-        "Ahli Madya (IV/a–IV/c)"
+        "Ahli Pertama · III/a–III/b",
+        "Ahli Muda · III/c–III/d",
+        "Ahli Madya · IV/a–IV/c"
       ],
-      "target_head": "Kasubbag Keuangan → Kepala Bagian Keuangan / Kepala Biro Keuangan (melalui perpindahan diagonal Administrator / JPT Pratama)",
-      "regulation": "PermenPANRB No. 53 Tahun 2018 & PermenPANRB No. 1 Tahun 2023",
-      "note": "Catatan regulasi: Puncak fungsional Analis Pengelolaan Keuangan APBN berhenti di Ahli Madya (IV/c, tidak ada Ahli Utama). Untuk golongan IV/d–IV/e dapat pindah diagonal ke JPT Pratama atau alih ke JF lain."
+      "target_head": "Kasubbag Keuangan, Kepala Bagian Keuangan, hingga Kepala Biro Keuangan lewat promosi jabatan pimpinan.",
+      "regulation": "PermenPANRB No. 53 Tahun 2018 dan PermenPANRB No. 1 Tahun 2023",
+      "note": "Puncak jenjang fungsional jabatan ini berhenti di Ahli Madya golongan IV/c karena tidak memiliki jenjang Ahli Utama. Untuk mencapai golongan IV/d–IV/e, pegawai perlu promosi ke jabatan pimpinan atau pindah ke jabatan fungsional lain."
     },
     {
       "id": "jf_kemlu_madya",
@@ -228,16 +228,16 @@
         "Pranata Informasi Diplomatik Ahli Pertama"
       ],
       "tier": "jf_ahli_panjang",
-      "entry_grade": "III/a (Ahli Pertama)",
-      "ceiling_grade": "IV/c (Ahli Madya)",
+      "entry_grade": "Golongan III/a · Ahli Pertama",
+      "ceiling_grade": "Golongan IV/c · Ahli Madya",
       "ladder": [
-        "Ahli Pertama (III/a–III/b)",
-        "Ahli Muda (III/c–III/d)",
-        "Ahli Madya (IV/a–IV/c)"
+        "Ahli Pertama · III/a–III/b",
+        "Ahli Muda · III/c–III/d",
+        "Ahli Madya · IV/a–IV/c"
       ],
-      "target_head": "Kasubbag / Kepala Bidang Tata Usaha Perwakilan → Administrator (Eselon III) di Kemlu",
-      "regulation": "PermenPANRB No. 13/2018 (Penata Kanselerai) & No. 14/2018 (PID)",
-      "note": "Jenjang fungsional berhenti di Ahli Madya (IV/c, tidak ada jenjang Ahli Utama). Promosi ke Eselon III/II dimungkinkan via perpindahan diagonal."
+      "target_head": "Kasubbag atau Kepala Bidang Tata Usaha Perwakilan hingga pejabat setingkat Kepala Bagian di Kemenlu.",
+      "regulation": "PermenPANRB No. 13 Tahun 2018 dan PermenPANRB No. 14 Tahun 2018",
+      "note": "Jenjang fungsional berhenti di Ahli Madya golongan IV/c tanpa jenjang Ahli Utama, namun tetap bisa promosi ke jabatan manajerial."
     },
     {
       "id": "jf_medis_utama",
@@ -249,17 +249,17 @@
         "Perawat Ahli Pertama"
       ],
       "tier": "jf_ahli_panjang",
-      "entry_grade": "III/a – III/c (Profesi / Dokter)",
-      "ceiling_grade": "IV/e (Ahli Utama)",
+      "entry_grade": "Golongan III/a – III/c · Profesi Kesehatan",
+      "ceiling_grade": "Golongan IV/e · Ahli Utama",
       "ladder": [
-        "Ahli Pertama (III/a–III/b)",
-        "Ahli Muda (III/c–III/d)",
-        "Ahli Madya (IV/a–IV/c)",
-        "Ahli Utama (IV/d–IV/e)"
+        "Ahli Pertama · III/a–III/b",
+        "Ahli Muda · III/c–III/d",
+        "Ahli Madya · IV/a–IV/c",
+        "Ahli Utama · IV/d–IV/e"
       ],
-      "target_head": "Kepala Puskesmas / Kepala Instalasi → Direktur RS / Kepala Bidang / Kepala Pusat Kesehatan",
-      "regulation": "PermenPANRB No. 13/2021 (Apoteker), No. 35/2019 (Perawat) & PermenPANRB No. 1/2023",
-      "note": "Panjang hingga Ahli Utama (IV/e) serta berpeluang menjadi pimpinan fasilitas kesehatan atau pejabat struktural kesehatan."
+      "target_head": "Kepala Puskesmas, Kepala Instalasi, Direktur Rumah Sakit, hingga Kepala Bidang atau Kepala Pusat Kesehatan.",
+      "regulation": "PermenPANRB No. 13/2021, No. 35/2019, dan PermenPANRB No. 1/2023",
+      "note": "Jenjang karirnya panjang sampai Ahli Utama golongan IV/e dan berpeluang memimpin fasilitas layanan kesehatan."
     },
     {
       "id": "jf_medis_madya",
@@ -272,32 +272,32 @@
         "Terapis Gigi dan Mulut Ahli Pertama"
       ],
       "tier": "jf_ahli_panjang",
-      "entry_grade": "III/a – III/b (S-1 / Profesi)",
-      "ceiling_grade": "IV/c (Ahli Madya)",
+      "entry_grade": "Golongan III/a – III/b · S-1 atau Profesi",
+      "ceiling_grade": "Golongan IV/c · Ahli Madya",
       "ladder": [
-        "Ahli Pertama (III/a–III/b)",
-        "Ahli Muda (III/c–III/d)",
-        "Ahli Madya (IV/a–IV/c)"
+        "Ahli Pertama · III/a–III/b",
+        "Ahli Muda · III/c–III/d",
+        "Ahli Madya · IV/a–IV/c"
       ],
-      "target_head": "Kepala Instalasi / Kepala Seksi Layanan → Kepala Bidang Pelayanan (diagonal ke Administrator Eselon III)",
-      "regulation": "PermenPANRB JF Kesehatan terkait & PermenPANRB No. 1/2023",
-      "note": "Puncak jenjang fungsional berada di Ahli Madya (IV/c). Dapat pindah diagonal ke jabatan manajerial (Administrator/JPT) bila memenuhi syarat uji kompetensi."
+      "target_head": "Kepala Instalasi, Kepala Seksi Layanan, hingga Kepala Bidang Pelayanan.",
+      "regulation": "PermenPANRB Jabatan Fungsional Kesehatan dan PermenPANRB No. 1 Tahun 2023",
+      "note": "Puncak jenjang fungsional berada di Ahli Madya golongan IV/c, dan tetap dapat berpindah ke jabatan manajerial bila lulus uji kompetensi."
     },
     {
       "id": "manggala_agni_terampil_only",
       "match_jabatan": ["Manggala Agni Pemula", "Manggala Agni Terampil"],
       "tier": "terbatas_mentok",
-      "entry_grade": "II/a (Pemula) – II/c (Terampil)",
-      "ceiling_grade": "III/d (Penyelia)",
+      "entry_grade": "Golongan II/a – II/c · Pemula atau Terampil",
+      "ceiling_grade": "Golongan III/d · Penyelia",
       "ladder": [
-        "Manggala Agni Pemula (II/a)",
-        "Manggala Agni Terampil (II/b–II/d)",
-        "Manggala Agni Mahir (III/a–III/b)",
-        "Manggala Agni Penyelia (III/c–III/d)"
+        "Pemula · II/a",
+        "Terampil · II/b–II/d",
+        "Mahir · III/a–III/b",
+        "Penyelia · III/c–III/d"
       ],
-      "target_head": "Kepala Regu / Daops → Jabatan Pengawas (Eselon IV) saat Penyelia, atau wajib S-1 & alih JF Keahlian lain",
-      "regulation": "PermenPANRB No. 54 Tahun 2022 tentang JF Manggala Agni",
-      "note": "Manggala Agni hanya memiliki Kategori Keterampilan (tidak ada jenjang Keahlian). Pangkat fungsional mentok di Penyelia (III/d) kecuali kuliah S-1 dan pindah ke JF Keahlian lain."
+      "target_head": "Kepala Regu atau Daops, lalu bisa menjadi Kepala Seksi saat Penyelia. Untuk tembus golongan IV wajib lulus S-1 dan pindah ke jabatan fungsional lain.",
+      "regulation": "PermenPANRB No. 54 Tahun 2022 tentang Jabatan Fungsional Manggala Agni",
+      "note": "Manggala Agni hanya memiliki jalur keterampilan tanpa jenjang keahlian, sehingga pangkat fungsional berhenti di Penyelia golongan III/d."
     },
     {
       "id": "jp_kader_birokrasi",
@@ -310,16 +310,16 @@
         "KONSELOR SDM"
       ],
       "tier": "jp_kader",
-      "entry_grade": "III/a (Pelaksana S-1 / D-IV)",
-      "ceiling_grade": "III/d (Mentok di JP jika tidak pindah jalur)",
+      "entry_grade": "Golongan III/a · Pelaksana S-1 atau D-IV",
+      "ceiling_grade": "Golongan III/d · Batas Pelaksana",
       "ladder": [
-        "Pelaksana S-1 (III/a–III/b)",
-        "Pelaksana Lanjutan (III/c–III/d)",
-        "Wajib Alih ke JF Ahli / Promosi Pengawas"
+        "Staf Pelaksana · III/a–III/b",
+        "Penata Muda Tk. I s.d. Penata Tk. I · III/c–III/d",
+        "Pindah ke JF Ahli atau Promosi Kepala Seksi"
       ],
-      "target_head": "Alih jabatan ke JF Ahli Pertama (setelah 2 thn + Ukom) atau promosi menjadi Kasubbag / Kepala Seksi (Pengawas Eselon IV) → Kabid / Kepala UPT",
-      "regulation": "KepmenPANRB No. 1103 Tahun 2022 (Klasifikasi Klerek S-1) & PermenPANRB No. 1/2023 Pasal 15–18",
-      "note": "Jabatan Pelaksana (JP) tidak memiliki kenaikan jenjang otomatis dan reguler mentok di III/d. Namun karena berbasis S-1/D-IV di unit teknis/tata usaha, strategis untuk dipromosikan atau pindah ke JF Keahlian setelah 2 tahun kerja dan lulus Uji Kompetensi."
+      "target_head": "Bisa promosi menjadi Kasubbag atau Kepala Seksi, atau pindah ke Jabatan Fungsional Ahli Pertama setelah 2 tahun kerja dan lulus uji kompetensi.",
+      "regulation": "KepmenPANRB No. 1103 Tahun 2022 dan PermenPANRB No. 1 Tahun 2023",
+      "note": "Jabatan Pelaksana tidak punya kenaikan jenjang otomatis dan mentok di golongan III/d bila diam di posisi yang sama. Namun posisi S-1/D-IV ini mudah dialihkan ke Jabatan Fungsional Keahlian."
     }
   ]
 }

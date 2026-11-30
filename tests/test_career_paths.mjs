@@ -63,7 +63,7 @@ test("all 8,415 real formasi records classify cleanly with valid career tiers an
   const rows = api.normalizeRows(payload.data);
 
   const validTiers = new Set(["pejabat_tinggi", "jf_ahli_panjang", "jp_kader", "terbatas_mentok"]);
-  const validUnits = new Set(["Unit Pusat / Kementerian", "Kanwil / UPT / Daerah"]);
+  const validUnits = new Set(["Kantor Pusat", "Daerah atau UPT"]);
 
   for (const r of rows) {
     assert.ok(validTiers.has(r.career_tier_key), `Invalid tier for ${r.nama_jabatan}: ${r.career_tier_key}`);
@@ -86,7 +86,7 @@ test("all 8,415 real formasi records classify cleanly with valid career tiers an
   assert.match(byJab.get("Jaksa Ahli Pertama").career_ceiling_grade, /IV\/e/);
 
   assert.equal(byJab.get("Diplomat Ahli Pertama").career_tier_key, "pejabat_tinggi");
-  assert.equal(byJab.get("Diplomat Ahli Pertama").unit_level, "Unit Pusat / Kementerian");
+  assert.equal(byJab.get("Diplomat Ahli Pertama").unit_level, "Kantor Pusat");
 
   assert.equal(byJab.get("Pranata Komputer Ahli Pertama").career_tier_key, "pejabat_tinggi");
   assert.match(byJab.get("Pranata Komputer Ahli Pertama").career_ceiling_grade, /IV\/e/);
@@ -125,11 +125,11 @@ test("antiMentokOnly + maxJurusan + renderDetail career roadmap integration", ()
   assert.ok(filtered.every((r) => r.pendidikan_count > 0 && r.pendidikan_count <= 6));
 
   api.renderActiveChips();
-  assert.match(elements.get("activeChips").innerHTML, /Fokus: Karir Panjang \(Anti-Mentok\)/);
+  assert.match(elements.get("activeChips").innerHTML, /Hanya karir panjang/);
 
   api.renderDetail(filtered[0].id);
   const detailHtml = elements.get("detailPanel").innerHTML;
-  assert.match(detailHtml, /Peta Jenjang Karir/);
-  assert.match(detailHtml, /Proyeksi Posisi Kepala \/ Pejabat/);
-  assert.match(detailHtml, /Dasar Regulasi:/);
+  assert.match(detailHtml, /Prospek Jenjang Karir/);
+  assert.match(detailHtml, /Peluang Jadi Kepala atau Pejabat/);
+  assert.match(detailHtml, /Dasar Aturan:/);
 });

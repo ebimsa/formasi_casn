@@ -971,8 +971,8 @@
 
   <script>
     const FILTER_CONFIG = [
-      { key: "career_tier_label", label: "Potensi Jenjang Karir", searchable: false, defaultOpen: true },
-      { key: "unit_level", label: "Tingkat Unit Kerja", searchable: false, defaultOpen: true },
+      { key: "career_tier_label", label: "Jalur Karir", searchable: false, defaultOpen: true },
+      { key: "unit_level", label: "Penempatan Unit", searchable: false, defaultOpen: true },
       { key: "nama_event", label: "Seleksi / Event", searchable: false, defaultOpen: true },
       { key: "jenis_pengadaan", label: "Jenis Pengadaan", searchable: false, defaultOpen: true },
       { key: "jenis_formasi", label: "Jenis Formasi", searchable: false, defaultOpen: true },
@@ -986,28 +986,28 @@
       tiers: {
         pejabat_tinggi: {
           key: "pejabat_tinggi",
-          label: "Peluang Tinggi Pejabat / Kepala (JF Strategis & Kader Khusus)",
+          label: "Berpeluang Jadi Pejabat atau Kepala",
           short_badge: "Peluang Pejabat",
           badge_class: "badge-career-top",
           anti_mentok: true,
         },
         jf_ahli_panjang: {
           key: "jf_ahli_panjang",
-          label: "Jenjang Panjang s.d. Madya/Utama & Kepala UPT (JF Keahlian)",
-          short_badge: "JF Ahli",
+          label: "Karir Panjang Hingga Golongan IV",
+          short_badge: "Karir Panjang",
           badge_class: "badge-career-long",
           anti_mentok: true,
         },
         jp_kader: {
           key: "jp_kader",
-          label: "Staf Kader Birokrasi — Perlu Promosi / Alih JF (JP S-1)",
-          short_badge: "JP Kader",
+          label: "Staf S-1, Perlu Naik atau Pindah Jalur",
+          short_badge: "Staf S-1",
           badge_class: "badge-career-mid",
           anti_mentok: false,
         },
         terbatas_mentok: {
           key: "terbatas_mentok",
-          label: "Terbatas / Rentan Mentok Pangkat (Terampil, Pemula, Operasional, PPPK)",
+          label: "Terbatas atau Mentok di Pangkat",
           short_badge: "Rentan Mentok",
           badge_class: "badge-career-limit",
           anti_mentok: false,
@@ -1022,8 +1022,8 @@
           "pengadilan agama", "pengadilan tata usaha", "bpvp", "bbpvp", "poltekkes",
           "kantor pencarian", "kantor bahasa"
         ],
-        central_label: "Unit Pusat / Kementerian",
-        regional_label: "Kanwil / UPT / Daerah",
+        central_label: "Kantor Pusat",
+        regional_label: "Daerah atau UPT",
       },
       special_roles: [],
     };
@@ -1092,12 +1092,12 @@
 
     function shortCeiling(ceilingGrade) {
       const s = String(ceilingGrade || "");
-      if (s.includes("IV/e")) return "s.d. IV/e";
-      if (s.includes("IV/c")) return "s.d. IV/c";
+      if (s.includes("IV/e")) return "Maks IV/e";
+      if (s.includes("IV/c")) return "Maks IV/c";
       if (s.includes("Penyelia")) return "Mentok III/d";
-      if (s.includes("Mentok di JP")) return "III/d (Alih JF)";
+      if (s.includes("Batas Pelaksana") || s.includes("Mentok di JP")) return "Perlu Pindah Jalur";
       if (s.includes("PPPK")) return "PPPK";
-      return "Mentok Pelaksana";
+      return "Mentok";
     }
 
     function classifyUnitLevel(row) {
@@ -1144,17 +1144,17 @@
           shortBadge: tierMeta.short_badge,
           badgeClass: tierMeta.badge_class,
           antiMentok: false,
-          entryGrade: pengadaan === "PPPK Guru" ? "Gol. IX (PPPK Guru S-1)" : "Gol. V–IX (PPPK Teknis)",
-          ceilingGrade: "Kontrak PPPK (Non-Pangkat PNS)",
+          entryGrade: pengadaan === "PPPK Guru" ? "Golongan IX · PPPK Guru S-1" : "Golongan V–IX · PPPK Teknis",
+          ceilingGrade: "Kontrak PPPK · Sesuai Masa Perjanjian Kerja",
           ceilingShort: "PPPK",
           ladder: [
-            "PPPK Ahli Pertama / Pelaksana",
-            "Perpanjangan Kontrak Berbasis Kinerja",
-            "JPT Tertentu via Seleksi Terbuka (UU 20/2023)",
+            "PPPK Awal",
+            "Perpanjangan Kontrak Kinerja",
+            "Seleksi Terbuka Pimpinan Tinggi Tertentu",
           ],
-          targetHead: "Terbatas pada JF / perjanjian kerja; jabatan struktural reguler (Eselon IV/III) masih diprioritaskan bagi PNS, kecuali JPT tertentu via seleksi terbuka.",
-          regulation: "UU No. 20 Tahun 2023 tentang ASN & Manajemen PPPK",
-          note: "PPPK memperoleh hak pengembangan kompetensi dan golongan gaji PPPK, namun masa kerja terikat kontrak dan akses ke pejabat manajerial reguler masih terbatas.",
+          targetHead: "Terbatas pada masa perjanjian kerja. Jabatan pimpinan struktural reguler masih diprioritaskan bagi PNS, kecuali jabatan pimpinan tinggi tertentu lewat seleksi terbuka.",
+          regulation: "UU No. 20 Tahun 2023 tentang Aparatur Sipil Negara",
+          note: "PPPK berhak atas pengembangan kompetensi dan kenaikan golongan gaji PPPK, namun status kerjanya berbasis kontrak.",
         };
       }
 
@@ -1167,8 +1167,8 @@
         );
         const tierMeta = isStrategic ? tiers.pejabat_tinggi : tiers.jf_ahli_panjang;
         const entryGrade = /Ahli Muda|Lektor/i.test(jab)
-          ? "III/c (Ahli Muda / Lektor)"
-          : "III/a – III/b (Ahli Pertama)";
+          ? "Golongan III/c · Ahli Muda atau Lektor"
+          : "Golongan III/a–III/b · Ahli Pertama";
         return {
           tierKey: tierMeta.key,
           tierLabel: tierMeta.label,
@@ -1176,24 +1176,24 @@
           badgeClass: tierMeta.badge_class,
           antiMentok: true,
           entryGrade,
-          ceilingGrade: "IV/e (Ahli Utama)",
-          ceilingShort: "s.d. IV/e",
+          ceilingGrade: "Golongan IV/e · Ahli Utama",
+          ceilingShort: "Maks IV/e",
           ladder: [
-            "Ahli Pertama (III/a–III/b)",
-            "Ahli Muda (III/c–III/d)",
-            "Ahli Madya (IV/a–IV/c)",
-            "Ahli Utama (IV/d–IV/e)",
+            "Ahli Pertama · III/a–III/b",
+            "Ahli Muda · III/c–III/d",
+            "Ahli Madya · IV/a–IV/c",
+            "Ahli Utama · IV/d–IV/e",
           ],
           targetHead:
-            "Perpindahan diagonal: Kasubbag/Kasi (Pengawas Eselon IV) → Kabid/Kabag/Kepala UPT/Balai (Administrator Eselon III) → Direktur/Kepala Biro/Kepala Pusat (JPT Pratama Eselon II)",
-          regulation: "PermenPANRB No. 1 Tahun 2023 (Pasal 27 Perpindahan Diagonal) & UU No. 20 Tahun 2023",
-          note: "Jalur JF Keahlian memiliki jenjang vertikal hingga Gol. IV serta peluang perpindahan diagonal ke Jabatan Manajerial (Kepala/Pejabat) dengan syarat lowongan dan Uji Kompetensi.",
+            "Kasubbag atau Kepala Seksi, lalu Kepala Bidang atau Kepala UPT, hingga Direktur, Kepala Biro, atau Kepala Pusat.",
+          regulation: "PermenPANRB No. 1 Tahun 2023 dan UU No. 20 Tahun 2023",
+          note: "Jabatan Fungsional Keahlian bisa naik pangkat hingga golongan IV dan berpindah jalur menjadi kepala atau pejabat pimpinan setelah lulus uji kompetensi.",
         };
       }
 
       if (kode.startsWith("JF")) {
         const tierMeta = tiers.terbatas_mentok;
-        const entryGrade = /Pemula/i.test(jab) ? "II/a (Pemula / SLTA)" : "II/c (Terampil / D-III)";
+        const entryGrade = /Pemula/i.test(jab) ? "Golongan II/a · Pemula SLTA" : "Golongan II/c · Terampil D-III";
         return {
           tierKey: tierMeta.key,
           tierLabel: tierMeta.label,
@@ -1201,18 +1201,18 @@
           badgeClass: tierMeta.badge_class,
           antiMentok: false,
           entryGrade,
-          ceilingGrade: "III/d (Penyelia)",
+          ceilingGrade: "Golongan III/d · Penyelia",
           ceilingShort: "Mentok III/d",
           ladder: [
-            "Pemula (II/a)",
-            "Terampil (II/b–II/d)",
-            "Mahir (III/a–III/b)",
-            "Penyelia (III/c–III/d)",
+            "Pemula · II/a",
+            "Terampil · II/b–II/d",
+            "Mahir · III/a–III/b",
+            "Penyelia · III/c–III/d",
           ],
           targetHead:
-            "Saat mencapai Penyelia (III/d) dapat pindah diagonal ke Pengawas (Eselon IV), namun untuk tembus Gol. IV / Pejabat lebih tinggi wajib ijazah S-1/D-IV + Uji Kompetensi alih kategori ke JF Keahlian.",
-          regulation: "PermenPANRB No. 1 Tahun 2023 (Kategori Keterampilan)",
-          note: "Jenjang fungsional Kategori Keterampilan berhenti di Penyelia (III/d) dan tidak dapat naik ke Ahli Madya/Utama tanpa pendidikan S-1/D-IV dan alih kategori.",
+            "Saat mencapai Penyelia bisa menjadi Kepala Seksi, tetapi untuk tembus golongan IV wajib lulus S-1 dan pindah ke jalur keahlian.",
+          regulation: "PermenPANRB No. 1 Tahun 2023 tentang Jabatan Fungsional",
+          note: "Jalur keterampilan berhenti di Penyelia golongan III/d bila belum menempuh S-1 atau D-IV dan lulus uji kompetensi pindah jalur.",
         };
       }
 
@@ -1227,32 +1227,32 @@
           shortBadge: tierMeta.short_badge,
           badgeClass: tierMeta.badge_class,
           antiMentok: false,
-          entryGrade: "III/a (Pelaksana S-1 / D-IV)",
-          ceilingGrade: "III/d (Mentok di JP jika tidak pindah jalur)",
-          ceilingShort: "III/d (Alih JF)",
+          entryGrade: "Golongan III/a · Pelaksana S-1 atau D-IV",
+          ceilingGrade: "Golongan III/d · Batas Pelaksana",
+          ceilingShort: "Perlu Pindah Jalur",
           ladder: [
-            "Pelaksana S-1 (III/a–III/b)",
-            "Pelaksana Lanjutan (III/c–III/d)",
-            "Wajib Alih ke JF Ahli / Promosi Pengawas",
+            "Staf Pelaksana · III/a–III/b",
+            "Penata Muda Tk. I s.d. Penata Tk. I · III/c–III/d",
+            "Pindah ke JF Ahli atau Promosi Kepala Seksi",
           ],
           targetHead:
-            "Alih jabatan ke JF Ahli Pertama (setelah 2 thn + Ukom) atau promosi menjadi Kasubbag / Kepala Seksi (Pengawas Eselon IV) → Kabid / Kepala UPT",
-          regulation: "KepmenPANRB No. 1103 Tahun 2022 & PermenPANRB No. 1 Tahun 2023 Pasal 15–18",
-          note: "Jabatan Pelaksana tidak memiliki kenaikan jenjang otomatis dan reguler mentok di III/d, namun posisi S-1/D-IV dapat beralih ke JF Keahlian atau promosi struktural.",
+            "Bisa promosi menjadi Kasubbag atau Kepala Seksi, atau pindah ke Jabatan Fungsional Ahli Pertama setelah 2 tahun kerja dan lulus uji kompetensi.",
+          regulation: "KepmenPANRB No. 1103 Tahun 2022 dan PermenPANRB No. 1 Tahun 2023",
+          note: "Jabatan Pelaksana tidak punya kenaikan jenjang otomatis dan mentok di golongan III/d bila diam di posisi yang sama.",
         };
       }
 
       const tierMeta = tiers.terbatas_mentok;
       const entryGrade = /SLTA/i.test(groupPend)
-        ? "II/a (Pelaksana SLTA)"
+        ? "Golongan II/a · Pelaksana SLTA"
         : /Diploma III/i.test(groupPend)
-          ? "II/c (Pelaksana D-III)"
+          ? "Golongan II/c · Pelaksana D-III"
           : "Pelaksana Teknis";
       const ceilingGrade = /(S-1|Diploma IV)/i.test(groupPend)
-        ? "III/d (Mentok Pelaksana)"
+        ? "Golongan III/d · Batas Pelaksana"
         : /Diploma III/i.test(groupPend)
-          ? "III/c (Mentok Pelaksana D-III)"
-          : "III/b (Mentok Pelaksana SLTA)";
+          ? "Golongan III/c · Batas D-III"
+          : "Golongan III/b · Batas SLTA";
       return {
         tierKey: tierMeta.key,
         tierLabel: tierMeta.label,
@@ -1263,14 +1263,14 @@
         ceilingGrade,
         ceilingShort: "Mentok Pelaksana",
         ladder: [
-          "Pelaksana Operasional Awal",
-          "Kenaikan Pangkat Reguler Sesuai Ijazah",
-          "Mentok tanpa jenjang fungsional",
+          "Pelaksana Awal",
+          "Kenaikan Pangkat Reguler Ijazah",
+          "Berhenti di Batas Ijazah",
         ],
         targetHead:
-          "Sangat terbatas di level operasional. Memerlukan penyesuaian ijazah S-1 dan perpindahan jabatan ke JF Keahlian atau seleksi promosi.",
-        regulation: "KepmenPANRB No. 1103 Tahun 2022 & Manajemen PNS",
-        note: "Jabatan Pelaksana operasional tidak memiliki tangga jenjang jabatan otomatis sehingga rentan mentok pada batas pangkat ijazah.",
+          "Peluang menjadi pimpinan sangat terbatas. Perlu penyesuaian ijazah S-1 dan pindah ke jalur Jabatan Fungsional Keahlian.",
+        regulation: "KepmenPANRB No. 1103 Tahun 2022",
+        note: "Jabatan pelaksana operasional tidak memiliki tangga jenjang otomatis sehingga berhenti di batas pangkat ijazah.",
       };
     }
 
@@ -1417,8 +1417,8 @@
           <label class="edu-strict-toggle">
             <input type="checkbox" data-anti-mentok ${antiMentokOnly ? "checked" : ""} />
             <span>
-              <strong>Fokus Karir Panjang (Anti-Mentok)</strong>
-              <span class="edu-strict-hint">Hanya JF Keahlian &amp; Kader Pejabat (sembunyikan Terampil, Pemula, Operasional, &amp; PPPK).</span>
+              <strong>Sembunyikan yang mentok</strong>
+              <span class="edu-strict-hint">Hanya tampilkan formasi dengan jenjang naik hingga golongan IV atau jabatan pimpinan.</span>
             </span>
           </label>
         </div>
@@ -1428,15 +1428,15 @@
     function renderEducationSpecificityControls() {
       const presets = [
         { val: "", label: "Semua" },
-        { val: "3", label: "≤ 3" },
-        { val: "6", label: "≤ 6" },
-        { val: "10", label: "≤ 10" },
+        { val: "3", label: "Maks 3" },
+        { val: "6", label: "Maks 6" },
+        { val: "10", label: "Maks 10" },
       ];
       return `
         <div class="edu-specificity-box">
           <div class="edu-spec-label">
-            <span>Maks. jurusan per formasi</span>
-            ${maxJurusan !== null ? `<span>≤ ${maxJurusan}</span>` : ""}
+            <span>Batas jumlah jurusan</span>
+            ${maxJurusan !== null ? `<span>Maks ${maxJurusan}</span>` : ""}
           </div>
           <div class="edu-preset-row">
             ${presets
@@ -1451,7 +1451,7 @@
               class="edu-custom-input"
               type="text"
               inputmode="numeric"
-              placeholder="Kustom"
+              placeholder="Lainnya"
               value="${escapeHtml(maxJurusanInputValue)}"
               data-max-jurusan
               aria-label="Batas maksimal jumlah jurusan"
@@ -1460,8 +1460,8 @@
           <label class="edu-strict-toggle">
             <input type="checkbox" data-strict-edu ${strictEduMode ? "checked" : ""} />
             <span>
-              <strong>Hanya jurusan terpilih (ketat)</strong>
-              <span class="edu-strict-hint">Sembunyikan formasi yang mencampur jurusan lain &amp; tanpa jurusan.</span>
+              <strong>Sesuai jurusan saja</strong>
+              <span class="edu-strict-hint">Abaikan formasi yang mencampur jurusan di luar pilihan Anda.</span>
             </span>
           </label>
         </div>
@@ -1580,17 +1580,17 @@
       const chips = [];
       if (antiMentokOnly) {
         chips.push(
-          `<span class="chip">Fokus: Karir Panjang (Anti-Mentok) <button type="button" data-remove-meta="antiMentokOnly" aria-label="Nonaktifkan fokus karir panjang">&times;</button></span>`
+          `<span class="chip">Hanya karir panjang <button type="button" data-remove-meta="antiMentokOnly" aria-label="Hapus filter karir panjang">&times;</button></span>`
         );
       }
       if (maxJurusan !== null) {
         chips.push(
-          `<span class="chip">Maks. Jurusan: ≤ ${maxJurusan} <button type="button" data-remove-meta="maxJurusan" aria-label="Hapus batas jurusan">&times;</button></span>`
+          `<span class="chip">Maks ${maxJurusan} jurusan <button type="button" data-remove-meta="maxJurusan" aria-label="Hapus batas jurusan">&times;</button></span>`
         );
       }
       if (strictEduMode) {
         chips.push(
-          `<span class="chip">Mode Pendidikan: Ketat <button type="button" data-remove-meta="strictEduMode" aria-label="Nonaktifkan mode ketat">&times;</button></span>`
+          `<span class="chip">Sesuai jurusan saja <button type="button" data-remove-meta="strictEduMode" aria-label="Nonaktifkan sesuai jurusan saja">&times;</button></span>`
         );
       }
       for (const cfg of FILTER_CONFIG) {
@@ -1621,8 +1621,8 @@
             row.pendidikan_count > 0
               ? `<span class="badge ${row.pendidikan_count <= 6 ? "badge-edu-specific" : "badge-edu-general"}">${row.pendidikan_count} jurusan</span>`
               : `<span class="badge">Tanpa syarat jurusan</span>`;
-          const careerBadge = `<span class="badge ${escapeHtml(row.career_badge_class)}">${escapeHtml(row.career_short_badge)} • ${escapeHtml(row.career_ceiling_short)}</span>`;
-          const unitBadge = `<span class="badge badge-unit">${row.unit_level === (careerConfig.unit_rules?.central_label || "Unit Pusat / Kementerian") ? "Unit Pusat" : "UPT / Daerah"}</span>`;
+          const careerBadge = `<span class="badge ${escapeHtml(row.career_badge_class)}">${escapeHtml(row.career_short_badge)} · ${escapeHtml(row.career_ceiling_short)}</span>`;
+          const unitBadge = `<span class="badge badge-unit">${row.unit_level === (careerConfig.unit_rules?.central_label || "Kantor Pusat") ? "Pusat" : "Daerah / UPT"}</span>`;
           const logoSrc = agencyLogos[row.instansi];
           return `
             <article class="card ${row.id === selectedId ? "selected" : ""}" data-id="${escapeHtml(row.id)}">
@@ -1703,28 +1703,31 @@
         </div>
 
         <div class="detail-location">
-          <label>Lokasi Penempatan (${escapeHtml(row.unit_level)})</label>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:3px;">
+            <label style="margin:0;">Lokasi Penempatan</label>
+            <span class="badge badge-unit">${escapeHtml(row.unit_level)}</span>
+          </div>
           <span>${escapeHtml(row.lokasi_formasi)}</span>
         </div>
 
         <div class="detail-section">
           <div class="detail-section-head">
-            <h4>Peta Jenjang Karir &amp; Peluang Pejabat</h4>
+            <h4>Prospek Jenjang Karir</h4>
             <span class="badge ${escapeHtml(row.career_badge_class)}">${escapeHtml(row.career_short_badge)}</span>
           </div>
           <div class="career-roadmap">
             <div class="career-grid">
               <div class="career-kv">
-                <label>Posisi &amp; Pangkat Masuk</label>
-                <span>${escapeHtml(row.career_entry_grade)} ${row.jabatan_kode ? `(${escapeHtml(row.jabatan_kode)})` : ""}</span>
+                <label>Golongan Awal</label>
+                <span>${escapeHtml(row.career_entry_grade)}</span>
               </div>
               <div class="career-kv">
-                <label>Puncak Pangkat / Golongan</label>
+                <label>Puncak Golongan</label>
                 <span>${escapeHtml(row.career_ceiling_grade)}</span>
               </div>
             </div>
             <div>
-              <div style="font-size:10.5px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:5px;">Tangga Jenjang Karir</div>
+              <div style="font-size:10.5px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:5px;">Tangga Karir</div>
               <div class="career-ladder">
                 ${(row.career_ladder || [])
                   .map(
@@ -1735,11 +1738,11 @@
               </div>
             </div>
             <div class="career-kv">
-              <label>Proyeksi Posisi Kepala / Pejabat</label>
+              <label>Peluang Jadi Kepala atau Pejabat</label>
               <span>${escapeHtml(row.career_target_head)}</span>
             </div>
-            <div class="career-reg">Dasar Regulasi: ${escapeHtml(row.career_regulation)}</div>
-            <p class="career-note">${escapeHtml(row.career_note)} Estimasi karir merujuk pada regulasi nasional ASN; penempatan pejabat struktural tetap mengikuti manajemen talenta &amp; lowongan instansi.</p>
+            <div class="career-reg">Dasar Aturan: ${escapeHtml(row.career_regulation)}</div>
+            <p class="career-note">${escapeHtml(row.career_note)} Penempatan jabatan pimpinan tetap mengikuti kebutuhan formasi dan seleksi di instansi masing-masing.</p>
           </div>
         </div>
 

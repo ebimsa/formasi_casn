@@ -173,8 +173,8 @@ test("maxJurusan and strictEduMode filter out 20-major generalist and null-edu r
   api.setState({ maxJurusan: 6, strictEduMode: true });
   api.renderActiveChips();
   const chipsHtml = elements.get("activeChips").innerHTML;
-  assert.match(chipsHtml, /Maks\. Jurusan: ≤ 6/);
-  assert.match(chipsHtml, /Mode Pendidikan: Ketat/);
+  assert.match(chipsHtml, /Maks 6 jurusan/);
+  assert.match(chipsHtml, /Sesuai jurusan saja/);
 
   api.setState({ maxJurusan: null, strictEduMode: false });
   pendSel.clear();
