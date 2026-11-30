@@ -84,6 +84,13 @@ class ServerE2ETests(unittest.TestCase):
             self.assertEqual(body["updated_at"], "30 November 2026, 08:18 WIB")
             self.assertEqual(len(body["data"]), 1)
 
+        with urllib.request.urlopen(self._url("/data/career_paths.json"), timeout=5) as resp:
+            self.assertEqual(resp.status, 200)
+            career_cfg = json.loads(resp.read().decode("utf-8"))
+            self.assertIn("tiers", career_cfg)
+            self.assertIn("special_roles", career_cfg)
+            self.assertIn("unit_rules", career_cfg)
+
         with urllib.request.urlopen(self._url("/api/formasi"), timeout=5) as resp:
             self.assertEqual(resp.status, 200)
             body = json.loads(resp.read().decode("utf-8"))

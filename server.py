@@ -15,6 +15,7 @@ from fetch_data import fetch_and_save, format_wib_timestamp
 ROOT_DIR = Path(__file__).resolve().parent
 DATA_FILE = ROOT_DIR / "data" / "formasi.json"
 LOGOS_FILE = ROOT_DIR / "data" / "logos.json"
+CAREER_PATHS_FILE = ROOT_DIR / "data" / "career_paths.json"
 LOGOS_DIR = ROOT_DIR / "assets" / "logos"
 INDEX_FILE = ROOT_DIR / "index.html"
 
@@ -83,6 +84,9 @@ class FormasiHandler(BaseHTTPRequestHandler):
             return
         if parsed.path == "/data/logos.json":
             self._send_file(LOGOS_FILE)
+            return
+        if parsed.path == "/data/career_paths.json":
+            self._send_file(CAREER_PATHS_FILE)
             return
         if parsed.path.startswith("/assets/"):
             rel_path = parsed.path.lstrip("/")

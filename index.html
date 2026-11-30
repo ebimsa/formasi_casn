@@ -578,6 +578,79 @@
     .badge-salary { background: #0369a1; color: #ffffff; }
     .badge-edu-specific { background: var(--primary-soft); color: var(--primary); }
     .badge-edu-general { background: var(--warning-soft); color: var(--warning); }
+    .badge-career-top { background: #dcfce7; color: #166534; }
+    .badge-career-long { background: #e0f2fe; color: #075985; }
+    .badge-career-mid { background: #fef3c7; color: #92400e; }
+    .badge-career-limit { background: #f1f5f9; color: #475569; }
+    .badge-unit { background: #eef2ff; color: #3730a3; }
+
+    .career-roadmap {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .career-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (max-width: 600px) {
+      .career-grid { grid-template-columns: 1fr; }
+    }
+    .career-kv {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+    }
+    .career-kv label {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+    .career-kv span {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .career-ladder {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .career-step {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--navy);
+    }
+    .career-arrow {
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .career-note {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.45;
+      margin: 0;
+    }
+    .career-reg {
+      font-size: 11px;
+      color: var(--primary);
+      font-weight: 600;
+    }
 
     /* Detail Panel */
     .detail-panel {
@@ -898,6 +971,8 @@
 
   <script>
     const FILTER_CONFIG = [
+      { key: "career_tier_label", label: "Potensi Jenjang Karir", searchable: false, defaultOpen: true },
+      { key: "unit_level", label: "Tingkat Unit Kerja", searchable: false, defaultOpen: true },
       { key: "nama_event", label: "Seleksi / Event", searchable: false, defaultOpen: true },
       { key: "jenis_pengadaan", label: "Jenis Pengadaan", searchable: false, defaultOpen: true },
       { key: "jenis_formasi", label: "Jenis Formasi", searchable: false, defaultOpen: true },
@@ -907,10 +982,58 @@
       { key: "lokasi_formasi", label: "Lokasi Formasi", searchable: true, defaultOpen: false },
     ];
 
+    const DEFAULT_CAREER_CONFIG = {
+      tiers: {
+        pejabat_tinggi: {
+          key: "pejabat_tinggi",
+          label: "Peluang Tinggi Pejabat / Kepala (JF Strategis & Kader Khusus)",
+          short_badge: "Peluang Pejabat",
+          badge_class: "badge-career-top",
+          anti_mentok: true,
+        },
+        jf_ahli_panjang: {
+          key: "jf_ahli_panjang",
+          label: "Jenjang Panjang s.d. Madya/Utama & Kepala UPT (JF Keahlian)",
+          short_badge: "JF Ahli",
+          badge_class: "badge-career-long",
+          anti_mentok: true,
+        },
+        jp_kader: {
+          key: "jp_kader",
+          label: "Staf Kader Birokrasi — Perlu Promosi / Alih JF (JP S-1)",
+          short_badge: "JP Kader",
+          badge_class: "badge-career-mid",
+          anti_mentok: false,
+        },
+        terbatas_mentok: {
+          key: "terbatas_mentok",
+          label: "Terbatas / Rentan Mentok Pangkat (Terampil, Pemula, Operasional, PPPK)",
+          short_badge: "Rentan Mentok",
+          badge_class: "badge-career-limit",
+          anti_mentok: false,
+        },
+      },
+      unit_rules: {
+        regional_keywords: [
+          "kantor wilayah", "kanwil", "balai", "taman nasional", "seksi ", "kppg",
+          "perwakilan", "regional", "kab.", "kota ", "provinsi", "upt", "loka ",
+          "stasiun ", "pelabuhan", "kejaksaan tinggi", "kejaksaan negeri", "cabang kejaksaan",
+          "polda", "polres", "polrestabes", "pengadilan tinggi", "pengadilan negeri",
+          "pengadilan agama", "pengadilan tata usaha", "bpvp", "bbpvp", "poltekkes",
+          "kantor pencarian", "kantor bahasa"
+        ],
+        central_label: "Unit Pusat / Kementerian",
+        regional_label: "Kanwil / UPT / Daerah",
+      },
+      special_roles: [],
+    };
+
     const PAGE_SIZE = 50;
     let allRows = [];
     let filteredRows = [];
     let agencyLogos = {};
+    let careerConfig = DEFAULT_CAREER_CONFIG;
+    let specialRoleMap = new Map();
     let visibleLimit = PAGE_SIZE;
     let selectedId = null;
 
@@ -920,6 +1043,7 @@
     let maxJurusan = null;
     let maxJurusanInputValue = "";
     let strictEduMode = false;
+    let antiMentokOnly = false;
 
     const els = {
       updatedAt: document.getElementById("updatedAt"),
@@ -953,6 +1077,203 @@
       return tokens.every((tok) => normalizedText.includes(tok) || compactText.includes(tok));
     }
 
+    function setCareerConfig(rawCfg) {
+      const tiers = { ...DEFAULT_CAREER_CONFIG.tiers, ...(rawCfg?.tiers || {}) };
+      const unit_rules = { ...DEFAULT_CAREER_CONFIG.unit_rules, ...(rawCfg?.unit_rules || {}) };
+      const special_roles = Array.isArray(rawCfg?.special_roles) ? rawCfg.special_roles : [];
+      careerConfig = { tiers, unit_rules, special_roles };
+      specialRoleMap = new Map();
+      for (const role of special_roles) {
+        for (const name of role.match_jabatan || []) {
+          specialRoleMap.set(String(name).trim().toUpperCase(), role);
+        }
+      }
+    }
+
+    function shortCeiling(ceilingGrade) {
+      const s = String(ceilingGrade || "");
+      if (s.includes("IV/e")) return "s.d. IV/e";
+      if (s.includes("IV/c")) return "s.d. IV/c";
+      if (s.includes("Penyelia")) return "Mentok III/d";
+      if (s.includes("Mentok di JP")) return "III/d (Alih JF)";
+      if (s.includes("PPPK")) return "PPPK";
+      return "Mentok Pelaksana";
+    }
+
+    function classifyUnitLevel(row) {
+      const rules = careerConfig.unit_rules || DEFAULT_CAREER_CONFIG.unit_rules;
+      if (row.jenis_pengadaan === "PPPK Guru") return rules.regional_label;
+      const loc = String(row.lokasi_formasi || "").toLowerCase();
+      if (!loc || loc === "(tidak ada)") return rules.regional_label;
+      const isRegional = (rules.regional_keywords || []).some((kw) => loc.includes(kw));
+      return isRegional ? rules.regional_label : rules.central_label;
+    }
+
+    function classifyCareer(row) {
+      const tiers = careerConfig.tiers || DEFAULT_CAREER_CONFIG.tiers;
+      const jab = String(row.nama_jabatan || "").trim();
+      const jabUpper = jab.toUpperCase();
+      const kode = String(row.jabatan_kode || "").toUpperCase();
+      const pengadaan = String(row.jenis_pengadaan || "");
+      const groupPend = String(row.group_pendidikan || "");
+
+      const matched = specialRoleMap.get(jabUpper);
+      if (matched && tiers[matched.tier]) {
+        const tierMeta = tiers[matched.tier];
+        return {
+          tierKey: tierMeta.key,
+          tierLabel: tierMeta.label,
+          shortBadge: tierMeta.short_badge,
+          badgeClass: tierMeta.badge_class,
+          antiMentok: Boolean(tierMeta.anti_mentok),
+          entryGrade: matched.entry_grade,
+          ceilingGrade: matched.ceiling_grade,
+          ceilingShort: shortCeiling(matched.ceiling_grade),
+          ladder: matched.ladder || [],
+          targetHead: matched.target_head,
+          regulation: matched.regulation,
+          note: matched.note,
+        };
+      }
+
+      if (pengadaan.startsWith("PPPK")) {
+        const tierMeta = tiers.terbatas_mentok;
+        return {
+          tierKey: tierMeta.key,
+          tierLabel: tierMeta.label,
+          shortBadge: tierMeta.short_badge,
+          badgeClass: tierMeta.badge_class,
+          antiMentok: false,
+          entryGrade: pengadaan === "PPPK Guru" ? "Gol. IX (PPPK Guru S-1)" : "Gol. V–IX (PPPK Teknis)",
+          ceilingGrade: "Kontrak PPPK (Non-Pangkat PNS)",
+          ceilingShort: "PPPK",
+          ladder: [
+            "PPPK Ahli Pertama / Pelaksana",
+            "Perpanjangan Kontrak Berbasis Kinerja",
+            "JPT Tertentu via Seleksi Terbuka (UU 20/2023)",
+          ],
+          targetHead: "Terbatas pada JF / perjanjian kerja; jabatan struktural reguler (Eselon IV/III) masih diprioritaskan bagi PNS, kecuali JPT tertentu via seleksi terbuka.",
+          regulation: "UU No. 20 Tahun 2023 tentang ASN & Manajemen PPPK",
+          note: "PPPK memperoleh hak pengembangan kompetensi dan golongan gaji PPPK, namun masa kerja terikat kontrak dan akses ke pejabat manajerial reguler masih terbatas.",
+        };
+      }
+
+      const isJfExpert =
+        kode.startsWith("JF") &&
+        /Ahli Pertama|Ahli Muda|Ahli Madya|Ahli Utama|Asisten Ahli|Lektor/i.test(jab);
+      if (isJfExpert) {
+        const isStrategic = /Analis|Perencana|Auditor|Pemeriksa|Perancang|Pengelola Pengadaan|Penata Kelola|Manggala|Sandiman|Widyaiswara|Diplomat|Jaksa|Pranata Komputer|Statistisi|Hukum/i.test(
+          jab
+        );
+        const tierMeta = isStrategic ? tiers.pejabat_tinggi : tiers.jf_ahli_panjang;
+        const entryGrade = /Ahli Muda|Lektor/i.test(jab)
+          ? "III/c (Ahli Muda / Lektor)"
+          : "III/a – III/b (Ahli Pertama)";
+        return {
+          tierKey: tierMeta.key,
+          tierLabel: tierMeta.label,
+          shortBadge: tierMeta.short_badge,
+          badgeClass: tierMeta.badge_class,
+          antiMentok: true,
+          entryGrade,
+          ceilingGrade: "IV/e (Ahli Utama)",
+          ceilingShort: "s.d. IV/e",
+          ladder: [
+            "Ahli Pertama (III/a–III/b)",
+            "Ahli Muda (III/c–III/d)",
+            "Ahli Madya (IV/a–IV/c)",
+            "Ahli Utama (IV/d–IV/e)",
+          ],
+          targetHead:
+            "Perpindahan diagonal: Kasubbag/Kasi (Pengawas Eselon IV) → Kabid/Kabag/Kepala UPT/Balai (Administrator Eselon III) → Direktur/Kepala Biro/Kepala Pusat (JPT Pratama Eselon II)",
+          regulation: "PermenPANRB No. 1 Tahun 2023 (Pasal 27 Perpindahan Diagonal) & UU No. 20 Tahun 2023",
+          note: "Jalur JF Keahlian memiliki jenjang vertikal hingga Gol. IV serta peluang perpindahan diagonal ke Jabatan Manajerial (Kepala/Pejabat) dengan syarat lowongan dan Uji Kompetensi.",
+        };
+      }
+
+      if (kode.startsWith("JF")) {
+        const tierMeta = tiers.terbatas_mentok;
+        const entryGrade = /Pemula/i.test(jab) ? "II/a (Pemula / SLTA)" : "II/c (Terampil / D-III)";
+        return {
+          tierKey: tierMeta.key,
+          tierLabel: tierMeta.label,
+          shortBadge: tierMeta.short_badge,
+          badgeClass: tierMeta.badge_class,
+          antiMentok: false,
+          entryGrade,
+          ceilingGrade: "III/d (Penyelia)",
+          ceilingShort: "Mentok III/d",
+          ladder: [
+            "Pemula (II/a)",
+            "Terampil (II/b–II/d)",
+            "Mahir (III/a–III/b)",
+            "Penyelia (III/c–III/d)",
+          ],
+          targetHead:
+            "Saat mencapai Penyelia (III/d) dapat pindah diagonal ke Pengawas (Eselon IV), namun untuk tembus Gol. IV / Pejabat lebih tinggi wajib ijazah S-1/D-IV + Uji Kompetensi alih kategori ke JF Keahlian.",
+          regulation: "PermenPANRB No. 1 Tahun 2023 (Kategori Keterampilan)",
+          note: "Jenjang fungsional Kategori Keterampilan berhenti di Penyelia (III/d) dan tidak dapat naik ke Ahli Madya/Utama tanpa pendidikan S-1/D-IV dan alih kategori.",
+        };
+      }
+
+      const isDegreeJp =
+        /(S-1|Diploma IV)/i.test(groupPend) &&
+        !/KAPAL|MUDI|MASAK|MESIN|MINYAK|KELASI|MASINIS|MUALIM|SATWA|PENGADMINISTRASI|PETUGAS/i.test(jabUpper);
+      if (isDegreeJp) {
+        const tierMeta = tiers.jp_kader;
+        return {
+          tierKey: tierMeta.key,
+          tierLabel: tierMeta.label,
+          shortBadge: tierMeta.short_badge,
+          badgeClass: tierMeta.badge_class,
+          antiMentok: false,
+          entryGrade: "III/a (Pelaksana S-1 / D-IV)",
+          ceilingGrade: "III/d (Mentok di JP jika tidak pindah jalur)",
+          ceilingShort: "III/d (Alih JF)",
+          ladder: [
+            "Pelaksana S-1 (III/a–III/b)",
+            "Pelaksana Lanjutan (III/c–III/d)",
+            "Wajib Alih ke JF Ahli / Promosi Pengawas",
+          ],
+          targetHead:
+            "Alih jabatan ke JF Ahli Pertama (setelah 2 thn + Ukom) atau promosi menjadi Kasubbag / Kepala Seksi (Pengawas Eselon IV) → Kabid / Kepala UPT",
+          regulation: "KepmenPANRB No. 1103 Tahun 2022 & PermenPANRB No. 1 Tahun 2023 Pasal 15–18",
+          note: "Jabatan Pelaksana tidak memiliki kenaikan jenjang otomatis dan reguler mentok di III/d, namun posisi S-1/D-IV dapat beralih ke JF Keahlian atau promosi struktural.",
+        };
+      }
+
+      const tierMeta = tiers.terbatas_mentok;
+      const entryGrade = /SLTA/i.test(groupPend)
+        ? "II/a (Pelaksana SLTA)"
+        : /Diploma III/i.test(groupPend)
+          ? "II/c (Pelaksana D-III)"
+          : "Pelaksana Teknis";
+      const ceilingGrade = /(S-1|Diploma IV)/i.test(groupPend)
+        ? "III/d (Mentok Pelaksana)"
+        : /Diploma III/i.test(groupPend)
+          ? "III/c (Mentok Pelaksana D-III)"
+          : "III/b (Mentok Pelaksana SLTA)";
+      return {
+        tierKey: tierMeta.key,
+        tierLabel: tierMeta.label,
+        shortBadge: tierMeta.short_badge,
+        badgeClass: tierMeta.badge_class,
+        antiMentok: false,
+        entryGrade,
+        ceilingGrade,
+        ceilingShort: "Mentok Pelaksana",
+        ladder: [
+          "Pelaksana Operasional Awal",
+          "Kenaikan Pangkat Reguler Sesuai Ijazah",
+          "Mentok tanpa jenjang fungsional",
+        ],
+        targetHead:
+          "Sangat terbatas di level operasional. Memerlukan penyesuaian ijazah S-1 dan perpindahan jabatan ke JF Keahlian atau seleksi promosi.",
+        regulation: "KepmenPANRB No. 1103 Tahun 2022 & Manajemen PNS",
+        note: "Jabatan Pelaksana operasional tidak memiliki tangga jenjang jabatan otomatis sehingga rentan mentok pada batas pangkat ijazah.",
+      };
+    }
+
     function normalizeRows(rows) {
       return rows.map((row) => {
         const rawPend = (row.nama_pendidikan || "").trim();
@@ -960,6 +1281,8 @@
           ? Array.from(new Set(rawPend.split("|").map((s) => s.trim()).filter(Boolean)))
           : [];
         const pendList = parsedPend.length > 0 ? parsedPend : ["(Tidak dicantumkan)"];
+        const career = classifyCareer(row);
+        const unitLevel = classifyUnitLevel(row);
         return {
           ...row,
           nama_event: row.nama_event || "(Tidak ada)",
@@ -970,6 +1293,19 @@
           lokasi_formasi: row.lokasi_formasi || "(Tidak ada)",
           pendidikan_list: pendList,
           pendidikan_count: parsedPend.length,
+          unit_level: unitLevel,
+          career_tier_key: career.tierKey,
+          career_tier_label: career.tierLabel,
+          career_short_badge: career.shortBadge,
+          career_badge_class: career.badgeClass,
+          career_is_anti_mentok: career.antiMentok,
+          career_entry_grade: career.entryGrade,
+          career_ceiling_grade: career.ceilingGrade,
+          career_ceiling_short: career.ceilingShort,
+          career_ladder: career.ladder,
+          career_target_head: career.targetHead,
+          career_regulation: career.regulation,
+          career_note: career.note,
           _searchBlob: normalizeSearchText(
             [
               row.nama_event,
@@ -980,6 +1316,9 @@
               row.lokasi_formasi,
               row.nama_pendidikan,
               row.jobdesc,
+              career.tierLabel,
+              career.targetHead,
+              unitLevel,
             ]
               .filter(Boolean)
               .join(" ")
@@ -1020,6 +1359,7 @@
       const specificityActive = maxJurusan !== null || strictEduMode;
       if (specificityActive && row.pendidikan_count === 0) return false;
       if (maxJurusan !== null && row.pendidikan_count > maxJurusan) return false;
+      if (antiMentokOnly && !row.career_is_anti_mentok) return false;
 
       for (const cfg of FILTER_CONFIG) {
         if (cfg.key === excludeKey) continue;
@@ -1059,7 +1399,30 @@
         if (!counts.has(checkedVal)) counts.set(checkedVal, 0);
       }
 
+      if (targetKey === "career_tier_label") {
+        const orderMap = new Map(
+          Object.values(careerConfig.tiers || DEFAULT_CAREER_CONFIG.tiers).map((t) => [t.label, t.order || 99])
+        );
+        return Array.from(counts.entries()).sort(
+          (a, b) => (orderMap.get(a[0]) ?? 99) - (orderMap.get(b[0]) ?? 99)
+        );
+      }
+
       return Array.from(counts.entries()).sort((a, b) => a[0].localeCompare(b[0], "id"));
+    }
+
+    function renderCareerControls() {
+      return `
+        <div class="edu-specificity-box">
+          <label class="edu-strict-toggle">
+            <input type="checkbox" data-anti-mentok ${antiMentokOnly ? "checked" : ""} />
+            <span>
+              <strong>Fokus Karir Panjang (Anti-Mentok)</strong>
+              <span class="edu-strict-hint">Hanya JF Keahlian &amp; Kader Pejabat (sembunyikan Terampil, Pemula, Operasional, &amp; PPPK).</span>
+            </span>
+          </label>
+        </div>
+      `;
     }
 
     function renderEducationSpecificityControls() {
@@ -1112,9 +1475,11 @@
         const searchTerm = filterSearchTerms[cfg.key] || "";
         const options = computeOptionCounts(cfg.key);
         const hasEduMeta = cfg.key === "pendidikan_list" && (maxJurusan !== null || strictEduMode);
+        const hasCareerMeta = cfg.key === "career_tier_label" && antiMentokOnly;
         if (
           selectedSet.size === 0 &&
           !hasEduMeta &&
+          !hasCareerMeta &&
           (options.length === 0 ||
             (options.length === 1 &&
               (options[0][0] === "(Tidak dicantumkan)" || options[0][0] === "(Tidak ada)")))
@@ -1131,7 +1496,7 @@
         const sliced = [...checkedOptions, ...filteredUnchecked.slice(0, maxRender)];
         const visibleCount = checkedOptions.length + filteredUnchecked.length;
         const truncated = filteredUnchecked.length > maxRender;
-        const showClear = selectedSet.size > 0 || hasEduMeta;
+        const showClear = selectedSet.size > 0 || hasEduMeta || hasCareerMeta;
 
         return `
           <div class="filter-group ${isCollapsed ? "collapsed" : ""}" data-key="${cfg.key}">
@@ -1152,6 +1517,7 @@
                   ? `<input class="filter-search" type="search" placeholder="Cari ${escapeHtml(cfg.label.toLowerCase())}..." value="${escapeHtml(filterSearchTerms[cfg.key])}" data-fsearch="${cfg.key}" />`
                   : ""
               }
+              ${cfg.key === "career_tier_label" ? renderCareerControls() : ""}
               ${cfg.key === "pendidikan_list" ? renderEducationSpecificityControls() : ""}
               <div class="filter-tools">
                 <span>${visibleCount} opsi</span>
@@ -1212,6 +1578,11 @@
 
     function renderActiveChips() {
       const chips = [];
+      if (antiMentokOnly) {
+        chips.push(
+          `<span class="chip">Fokus: Karir Panjang (Anti-Mentok) <button type="button" data-remove-meta="antiMentokOnly" aria-label="Nonaktifkan fokus karir panjang">&times;</button></span>`
+        );
+      }
       if (maxJurusan !== null) {
         chips.push(
           `<span class="chip">Maks. Jurusan: ≤ ${maxJurusan} <button type="button" data-remove-meta="maxJurusan" aria-label="Hapus batas jurusan">&times;</button></span>`
@@ -1250,6 +1621,8 @@
             row.pendidikan_count > 0
               ? `<span class="badge ${row.pendidikan_count <= 6 ? "badge-edu-specific" : "badge-edu-general"}">${row.pendidikan_count} jurusan</span>`
               : `<span class="badge">Tanpa syarat jurusan</span>`;
+          const careerBadge = `<span class="badge ${escapeHtml(row.career_badge_class)}">${escapeHtml(row.career_short_badge)} • ${escapeHtml(row.career_ceiling_short)}</span>`;
+          const unitBadge = `<span class="badge badge-unit">${row.unit_level === (careerConfig.unit_rules?.central_label || "Unit Pusat / Kementerian") ? "Unit Pusat" : "UPT / Daerah"}</span>`;
           const logoSrc = agencyLogos[row.instansi];
           return `
             <article class="card ${row.id === selectedId ? "selected" : ""}" data-id="${escapeHtml(row.id)}">
@@ -1268,6 +1641,8 @@
               <div class="card-badges">
                 <span class="badge">${escapeHtml(row.jenis_pengadaan)}</span>
                 <span class="badge">${escapeHtml(row.jenis_formasi)}</span>
+                ${careerBadge}
+                ${unitBadge}
                 ${eduBadge}
                 ${gaji ? `<span class="badge badge-salary">${gaji}</span>` : ""}
               </div>
@@ -1328,8 +1703,44 @@
         </div>
 
         <div class="detail-location">
-          <label>Lokasi Penempatan</label>
+          <label>Lokasi Penempatan (${escapeHtml(row.unit_level)})</label>
           <span>${escapeHtml(row.lokasi_formasi)}</span>
+        </div>
+
+        <div class="detail-section">
+          <div class="detail-section-head">
+            <h4>Peta Jenjang Karir &amp; Peluang Pejabat</h4>
+            <span class="badge ${escapeHtml(row.career_badge_class)}">${escapeHtml(row.career_short_badge)}</span>
+          </div>
+          <div class="career-roadmap">
+            <div class="career-grid">
+              <div class="career-kv">
+                <label>Posisi &amp; Pangkat Masuk</label>
+                <span>${escapeHtml(row.career_entry_grade)} ${row.jabatan_kode ? `(${escapeHtml(row.jabatan_kode)})` : ""}</span>
+              </div>
+              <div class="career-kv">
+                <label>Puncak Pangkat / Golongan</label>
+                <span>${escapeHtml(row.career_ceiling_grade)}</span>
+              </div>
+            </div>
+            <div>
+              <div style="font-size:10.5px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:5px;">Tangga Jenjang Karir</div>
+              <div class="career-ladder">
+                ${(row.career_ladder || [])
+                  .map(
+                    (step, idx) =>
+                      `${idx > 0 ? `<span class="career-arrow">→</span>` : ""}<span class="career-step">${escapeHtml(step)}</span>`
+                  )
+                  .join("")}
+              </div>
+            </div>
+            <div class="career-kv">
+              <label>Proyeksi Posisi Kepala / Pejabat</label>
+              <span>${escapeHtml(row.career_target_head)}</span>
+            </div>
+            <div class="career-reg">Dasar Regulasi: ${escapeHtml(row.career_regulation)}</div>
+            <p class="career-note">${escapeHtml(row.career_note)} Estimasi karir merujuk pada regulasi nasional ASN; penempatan pejabat struktural tetap mengikuti manajemen talenta &amp; lowongan instansi.</p>
+          </div>
         </div>
 
         <div class="detail-section">
@@ -1399,6 +1810,10 @@
         "jabatan_kode",
         "nama_jabatan",
         "lokasi_formasi",
+        "unit_level",
+        "career_tier_label",
+        "career_ceiling_grade",
+        "career_target_head",
         "nama_pendidikan",
         "jumlah",
         "usia_min",
@@ -1435,13 +1850,16 @@
     async function loadFormasi() {
       els.updatedAt.textContent = "Memuat data formasi...";
       try {
-        const [formasiRes, logosRes] = await Promise.all([
+        const [formasiRes, logosRes, careerRes] = await Promise.all([
           fetch("data/formasi.json", { cache: "no-store" }),
           fetch("data/logos.json", { cache: "no-store" }).catch(() => null),
+          fetch("data/career_paths.json", { cache: "no-store" }).catch(() => null),
         ]);
         if (!formasiRes.ok) throw new Error(`Gagal memuat data (${formasiRes.status})`);
         const payload = await formasiRes.json();
         const logosPayload = logosRes && logosRes.ok ? await logosRes.json() : {};
+        const careerPayload = careerRes && careerRes.ok ? await careerRes.json() : null;
+        setCareerConfig(careerPayload);
         agencyLogos = normalizeLogos(logosPayload);
         allRows = normalizeRows(payload.data || []);
         const fetchedAt = payload.updated_at || DATA_FETCHED_AT;
@@ -1462,6 +1880,14 @@
         const key = cb.dataset.fkey;
         if (cb.checked) selectedFilters[key].add(cb.value);
         else selectedFilters[key].delete(cb.value);
+        visibleLimit = PAGE_SIZE;
+        renderFilters();
+        applyFiltersAndSort();
+        return;
+      }
+
+      if (cb.matches('input[type="checkbox"][data-anti-mentok]')) {
+        antiMentokOnly = cb.checked;
         visibleLimit = PAGE_SIZE;
         renderFilters();
         applyFiltersAndSort();
@@ -1525,6 +1951,9 @@
         e.stopPropagation();
         const key = clearBtn.dataset.clear;
         selectedFilters[key].clear();
+        if (key === "career_tier_label") {
+          antiMentokOnly = false;
+        }
         if (key === "pendidikan_list") {
           maxJurusan = null;
           maxJurusanInputValue = "";
@@ -1561,7 +1990,9 @@
       const metaBtn = e.target.closest("button[data-remove-meta]");
       if (metaBtn) {
         const meta = metaBtn.dataset.removeMeta;
-        if (meta === "maxJurusan") {
+        if (meta === "antiMentokOnly") {
+          antiMentokOnly = false;
+        } else if (meta === "maxJurusan") {
           maxJurusan = null;
           maxJurusanInputValue = "";
         } else if (meta === "strictEduMode") {
@@ -1601,6 +2032,7 @@
         selectedFilters[cfg.key].clear();
         filterSearchTerms[cfg.key] = "";
       }
+      antiMentokOnly = false;
       maxJurusan = null;
       maxJurusanInputValue = "";
       strictEduMode = false;
