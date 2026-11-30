@@ -587,6 +587,14 @@
       color: #ffffff;
       align-self: flex-start;
     }
+    .card-quota {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--navy);
+      white-space: nowrap;
+      flex-shrink: 0;
+      padding-top: 2px;
+    }
     .badge-salary {
       background: #0369a1;
       color: #ffffff;
@@ -1574,6 +1582,70 @@
       els.filterContainer.innerHTML = html;
     }
 
+    const FILTER_STORAGE_KEY = "formasi_casn_filters_v1";
+
+    function saveFilterState() {
+      if (typeof localStorage === "undefined") return;
+      try {
+        const state = {
+          filters: Object.fromEntries(
+            Object.entries(selectedFilters).map(([k, set]) => [k, Array.from(set)])
+          ),
+          maxJurusan,
+          strictEduMode,
+          antiMentokOnly,
+          globalSearch: els.globalSearch.value || "",
+          sortBy: els.sortSelect.value || "jumlah_desc",
+        };
+        localStorage.setItem(FILTER_STORAGE_KEY, JSON.stringify(state));
+      } catch {
+        // Ignore storage quota / privacy mode errors
+      }
+    }
+
+    function restoreFilterState() {
+      if (typeof localStorage === "undefined") return;
+      try {
+        const raw = localStorage.getItem(FILTER_STORAGE_KEY);
+        if (!raw) return;
+        const state = JSON.parse(raw);
+        if (!state || typeof state !== "object") return;
+
+        if (state.filters && typeof state.filters === "object") {
+          for (const cfg of FILTER_CONFIG) {
+            const vals = state.filters[cfg.key];
+            if (Array.isArray(vals)) {
+              selectedFilters[cfg.key] = new Set(vals.map(String));
+              if (selectedFilters[cfg.key].size > 0) {
+                collapsedGroups[cfg.key] = false;
+              }
+            }
+          }
+        }
+        if (typeof state.maxJurusan === "number" && state.maxJurusan > 0) {
+          maxJurusan = state.maxJurusan;
+          maxJurusanInputValue = String(state.maxJurusan);
+          collapsedGroups.pendidikan_list = false;
+        }
+        if (typeof state.strictEduMode === "boolean") {
+          strictEduMode = state.strictEduMode;
+          if (strictEduMode) collapsedGroups.pendidikan_list = false;
+        }
+        if (typeof state.antiMentokOnly === "boolean") {
+          antiMentokOnly = state.antiMentokOnly;
+          if (antiMentokOnly) collapsedGroups.career_tier = false;
+        }
+        if (typeof state.globalSearch === "string") {
+          els.globalSearch.value = state.globalSearch;
+        }
+        if (typeof state.sortBy === "string") {
+          els.sortSelect.value = state.sortBy;
+        }
+      } catch {
+        // Ignore malformed saved state
+      }
+    }
+
     function applyFiltersAndSort() {
       filteredRows = allRows.filter((row) => rowMatchesFilters(row, null));
 
@@ -1593,6 +1665,7 @@
 
       renderActiveChips();
       renderCards();
+      saveFilterState();
     }
 
     function renderActiveChips() {
@@ -1653,7 +1726,7 @@
                     <h3 class="card-title">${escapeHtml(row.nama_jabatan)}</h3>
                   </div>
                 </div>
-                <span class="badge badge-green">${Number(row.jumlah || 0)} kebutuhan</span>
+                <span class="card-quota">${Number(row.jumlah || 0)} kebutuhan</span>
               </div>
               <div class="card-lokasi">${escapeHtml(row.lokasi_formasi)}</div>
               <div class="card-event">${escapeHtml(row.nama_event)}</div>
@@ -1702,7 +1775,7 @@
               ${logoSrc ? `<img class="agency-logo agency-logo-lg" src="${escapeHtml(logoSrc)}" alt="${escapeHtml(row.instansi)}" />` : ""}
               <div class="card-instansi">${escapeHtml(row.instansi)}</div>
             </div>
-            <span class="badge badge-green">${Number(row.jumlah || 0)} kebutuhan</span>
+            <span class="card-quota">${Number(row.jumlah || 0)} kebutuhan</span>
           </div>
           <h3>${escapeHtml(row.nama_jabatan)}</h3>
           <div class="card-event">${escapeHtml(row.nama_event)}</div>
@@ -1889,6 +1962,7 @@
         const fetchedAt = payload.updated_at || DATA_FETCHED_AT;
         els.updatedAt.textContent = `Menampilkan ${allRows.length.toLocaleString("id-ID")} data formasi • Data diambil pada: ${fetchedAt}`;
         visibleLimit = PAGE_SIZE;
+        restoreFilterState();
         renderFilters();
         applyFiltersAndSort();
       } catch (err) {
