@@ -294,6 +294,12 @@
       cursor: pointer;
     }
     .checkbox-item:hover { background: #eff6ff; }
+    .checkbox-item.is-disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .checkbox-item.is-disabled:hover { background: transparent; }
+    .checkbox-item.is-disabled input[type="checkbox"] { cursor: not-allowed; }
     .checkbox-item input[type="checkbox"] {
       margin-top: 2px;
       accent-color: var(--navy);
@@ -999,15 +1005,23 @@
   <script>
     const FILTER_CONFIG = [
       { key: "career_tier_label", label: "Jalur Karir", searchable: false, defaultOpen: true },
-      { key: "unit_level", label: "Penempatan Unit", searchable: false, defaultOpen: true },
-      { key: "nama_event", label: "Seleksi / Event", searchable: false, defaultOpen: true },
-      { key: "jenis_pengadaan", label: "Jenis Pengadaan", searchable: false, defaultOpen: true },
-      { key: "jenis_formasi", label: "Jenis Formasi", searchable: false, defaultOpen: true },
       { key: "instansi", label: "Instansi", searchable: true, defaultOpen: true },
       { key: "pendidikan_list", label: "Pendidikan", searchable: true, defaultOpen: true },
+      { key: "unit_level", label: "Penempatan Unit", searchable: false, defaultOpen: false },
+      { key: "nama_event", label: "Seleksi / Event", searchable: false, defaultOpen: false },
+      { key: "jenis_pengadaan", label: "Jenis Pengadaan", searchable: false, defaultOpen: false },
+      { key: "jenis_formasi", label: "Jenis Formasi", searchable: false, defaultOpen: false },
       { key: "nama_jabatan", label: "Nama Jabatan", searchable: true, defaultOpen: false },
       { key: "lokasi_formasi", label: "Lokasi Formasi", searchable: true, defaultOpen: false },
     ];
+    const FIXED_ORDER_KEYS = new Set([
+      "career_tier_label",
+      "unit_level",
+      "nama_event",
+      "jenis_pengadaan",
+      "jenis_formasi",
+      "instansi",
+    ]);
 
     const DEFAULT_CAREER_CONFIG = {
       tiers: {
@@ -1405,8 +1419,25 @@
       return true;
     }
 
+    function getAllOptionValues(targetKey) {
+      const vals = new Set();
+      for (const row of allRows) {
+        if (targetKey === "pendidikan_list") {
+          for (const p of row.pendidikan_list) vals.add(p);
+        } else {
+          vals.add(row[targetKey]);
+        }
+      }
+      return vals;
+    }
+
     function computeOptionCounts(targetKey) {
       const counts = new Map();
+      if (FIXED_ORDER_KEYS.has(targetKey)) {
+        for (const val of getAllOptionValues(targetKey)) {
+          counts.set(val, 0);
+        }
+      }
 
       for (const row of allRows) {
         if (!rowMatchesFilters(row, targetKey)) continue;
@@ -1496,6 +1527,14 @@
     }
 
     function renderFilters() {
+      const prevSidebarScroll = els.filterContainer.closest?.(".sidebar")?.scrollTop || 0;
+      const prevListScrolls = new Map();
+      if (els.filterContainer.querySelectorAll) {
+        for (const listEl of els.filterContainer.querySelectorAll(".checkbox-list[data-list-key]")) {
+          prevListScrolls.set(listEl.dataset.listKey, listEl.scrollTop);
+        }
+      }
+
       const html = FILTER_CONFIG.map((cfg) => {
         const selectedSet = selectedFilters[cfg.key];
         const isCollapsed = collapsedGroups[cfg.key];
@@ -1503,7 +1542,10 @@
         const options = computeOptionCounts(cfg.key);
         const hasEduMeta = cfg.key === "pendidikan_list" && (maxJurusan !== null || strictEduMode);
         const hasCareerMeta = cfg.key === "career_tier_label" && antiMentokOnly;
+        const isFixedOrder = FIXED_ORDER_KEYS.has(cfg.key);
+
         if (
+          !isFixedOrder &&
           selectedSet.size === 0 &&
           !hasEduMeta &&
           !hasCareerMeta &&
@@ -1513,16 +1555,28 @@
         ) {
           return "";
         }
-        const checkedOptions = options.filter(([val]) => selectedSet.has(val));
-        const uncheckedOptions = options.filter(([val]) => !selectedSet.has(val));
-        const filteredUnchecked = searchTerm.trim()
-          ? uncheckedOptions.filter(([val]) => matchesSearch(normalizeSearchText(val), searchTerm))
-          : uncheckedOptions;
 
         const maxRender = 250;
-        const sliced = [...checkedOptions, ...filteredUnchecked.slice(0, maxRender)];
-        const visibleCount = checkedOptions.length + filteredUnchecked.length;
-        const truncated = filteredUnchecked.length > maxRender;
+        let sliced;
+        let visibleCount;
+        let truncated = false;
+
+        if (isFixedOrder) {
+          const matched = searchTerm.trim()
+            ? options.filter(([val]) => matchesSearch(normalizeSearchText(val), searchTerm))
+            : options;
+          sliced = matched.slice(0, maxRender);
+          visibleCount = matched.length;
+          truncated = matched.length > maxRender;
+        } else {
+          const checkedOptions = options.filter(([val]) => selectedSet.has(val));
+          const uncheckedOptions = options.filter(([val, count]) =>
+            !selectedSet.has(val) && (searchTerm.trim() ? matchesSearch(normalizeSearchText(val), searchTerm) : count > 0)
+          );
+          sliced = [...checkedOptions, ...uncheckedOptions.slice(0, maxRender)];
+          visibleCount = checkedOptions.length + uncheckedOptions.length;
+          truncated = uncheckedOptions.length > maxRender;
+        }
         const showClear = selectedSet.size > 0 || hasEduMeta || hasCareerMeta;
 
         return `
@@ -1554,19 +1608,21 @@
                     : ""
                 }
               </div>
-              <div class="checkbox-list">
+              <div class="checkbox-list" data-list-key="${cfg.key}">
                 ${sliced
-                  .map(
-                    ([val, count]) => `
-                    <label class="checkbox-item">
+                  .map(([val, count]) => {
+                    const isChecked = selectedSet.has(val);
+                    const isDisabled = count === 0 && !isChecked;
+                    return `
+                    <label class="checkbox-item ${isDisabled ? "is-disabled" : ""}">
                       <input type="checkbox" data-fkey="${cfg.key}" value="${escapeHtml(val)}" ${
-                        selectedSet.has(val) ? "checked" : ""
-                      } />
+                        isChecked ? "checked" : ""
+                      } ${isDisabled ? "disabled" : ""} />
                       <span class="checkbox-label">${escapeHtml(val)}</span>
                       <span class="checkbox-count">${count}</span>
                     </label>
-                  `
-                  )
+                  `;
+                  })
                   .join("")}
                 ${
                   truncated
@@ -1580,6 +1636,15 @@
       }).join("");
 
       els.filterContainer.innerHTML = html;
+
+      const sidebarEl = els.filterContainer.closest?.(".sidebar");
+      if (sidebarEl) sidebarEl.scrollTop = prevSidebarScroll;
+      if (els.filterContainer.querySelectorAll) {
+        for (const listEl of els.filterContainer.querySelectorAll(".checkbox-list[data-list-key]")) {
+          const savedScroll = prevListScrolls.get(listEl.dataset.listKey);
+          if (savedScroll !== undefined) listEl.scrollTop = savedScroll;
+        }
+      }
     }
 
     const FILTER_STORAGE_KEY = "formasi_casn_filters_v1";
@@ -2067,8 +2132,10 @@
       if (selVisibleBtn) {
         const key = selVisibleBtn.dataset.selectVisible;
         const term = filterSearchTerms[key] || "";
-        for (const [val] of computeOptionCounts(key)) {
-          if (!term.trim() || matchesSearch(normalizeSearchText(val), term)) selectedFilters[key].add(val);
+        for (const [val, count] of computeOptionCounts(key)) {
+          if (count > 0 && (!term.trim() || matchesSearch(normalizeSearchText(val), term))) {
+            selectedFilters[key].add(val);
+          }
         }
         visibleLimit = PAGE_SIZE;
         renderFilters();
