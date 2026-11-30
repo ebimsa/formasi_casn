@@ -28,6 +28,9 @@ jobs:
       - name: Fetch latest formasi data
         run: python fetch_data.py --only-if-changed --min-records 1
 
+      - name: Sync agency logos
+        run: python fetch_logos.py
+
       - name: Validate JSON and check changes
         id: check
         run: |
@@ -40,7 +43,7 @@ jobs:
           assert payload.get("updated_at")
           print(f"Validated {len(payload['data'])} records (updated_at={payload['updated_at']})")
           PY
-          if git diff --quiet -- data/formasi.json; then
+          if [ -z "$(git status --porcelain -- data/formasi.json data/logos.json assets/logos)" ]; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
@@ -52,6 +55,6 @@ jobs:
           UPDATED_AT=$(python -c "import json; print(json.load(open('data/formasi.json', encoding='utf-8')).get('updated_at', ''))")
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/formasi.json
+          git add data/formasi.json data/logos.json assets/logos
           git commit -m "chore: update data formasi CASN (${UPDATED_AT})"
           git push
