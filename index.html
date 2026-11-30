@@ -311,6 +311,80 @@
       font-variant-numeric: tabular-nums;
     }
 
+    .edu-specificity-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 9px;
+      margin-bottom: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .edu-spec-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--navy);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .edu-preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+    }
+    .preset-btn {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s, border-color 0.12s;
+    }
+    .preset-btn:hover { border-color: var(--navy); }
+    .preset-btn.active {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #ffffff;
+    }
+    .edu-custom-input {
+      width: 58px;
+      padding: 2px 6px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      font-size: 11px;
+      outline: none;
+      background: var(--surface);
+    }
+    .edu-custom-input:focus { border-color: var(--navy); }
+    .edu-strict-toggle {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      font-size: 11.5px;
+      cursor: pointer;
+      color: var(--text);
+      line-height: 1.35;
+    }
+    .edu-strict-toggle input {
+      margin-top: 2px;
+      accent-color: var(--navy);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .edu-strict-hint {
+      display: block;
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
     /* Main Content */
     .main-col {
       display: flex;
@@ -502,6 +576,8 @@
       align-self: flex-start;
     }
     .badge-salary { background: #0369a1; color: #ffffff; }
+    .badge-edu-specific { background: var(--primary-soft); color: var(--primary); }
+    .badge-edu-general { background: var(--warning-soft); color: var(--warning); }
 
     /* Detail Panel */
     .detail-panel {
@@ -841,6 +917,9 @@
     const selectedFilters = Object.fromEntries(FILTER_CONFIG.map((f) => [f.key, new Set()]));
     const filterSearchTerms = Object.fromEntries(FILTER_CONFIG.map((f) => [f.key, ""]));
     const collapsedGroups = Object.fromEntries(FILTER_CONFIG.map((f) => [f.key, !f.defaultOpen]));
+    let maxJurusan = null;
+    let maxJurusanInputValue = "";
+    let strictEduMode = false;
 
     const els = {
       updatedAt: document.getElementById("updatedAt"),
@@ -876,10 +955,11 @@
 
     function normalizeRows(rows) {
       return rows.map((row) => {
-        const rawPend = row.nama_pendidikan || "";
-        const pendList = rawPend
-          ? rawPend.split("|").map((s) => s.trim()).filter(Boolean)
-          : ["(Tidak dicantumkan)"];
+        const rawPend = (row.nama_pendidikan || "").trim();
+        const parsedPend = rawPend
+          ? Array.from(new Set(rawPend.split("|").map((s) => s.trim()).filter(Boolean)))
+          : [];
+        const pendList = parsedPend.length > 0 ? parsedPend : ["(Tidak dicantumkan)"];
         return {
           ...row,
           nama_event: row.nama_event || "(Tidak ada)",
@@ -889,6 +969,7 @@
           nama_jabatan: row.nama_jabatan || "(Tidak ada)",
           lokasi_formasi: row.lokasi_formasi || "(Tidak ada)",
           pendidikan_list: pendList,
+          pendidikan_count: parsedPend.length,
           _searchBlob: normalizeSearchText(
             [
               row.nama_event,
@@ -932,30 +1013,36 @@
       return "Rp " + n.toLocaleString("id-ID");
     }
 
+    function rowMatchesFilters(row, excludeKey = null) {
+      const q = els.globalSearch.value.trim();
+      if (q && !matchesSearch(row._searchBlob, q)) return false;
+
+      const specificityActive = maxJurusan !== null || strictEduMode;
+      if (specificityActive && row.pendidikan_count === 0) return false;
+      if (maxJurusan !== null && row.pendidikan_count > maxJurusan) return false;
+
+      for (const cfg of FILTER_CONFIG) {
+        if (cfg.key === excludeKey) continue;
+        const sel = selectedFilters[cfg.key];
+        if (sel.size === 0) continue;
+
+        if (cfg.key === "pendidikan_list") {
+          const matched = strictEduMode
+            ? row.pendidikan_list.every((p) => sel.has(p))
+            : row.pendidikan_list.some((p) => sel.has(p));
+          if (!matched) return false;
+        } else if (!sel.has(row[cfg.key])) {
+          return false;
+        }
+      }
+      return true;
+    }
+
     function computeOptionCounts(targetKey) {
       const counts = new Map();
-      const q = els.globalSearch.value.trim();
 
       for (const row of allRows) {
-        if (q && !matchesSearch(row._searchBlob, q)) continue;
-
-        let matchesOther = true;
-        for (const cfg of FILTER_CONFIG) {
-          if (cfg.key === targetKey) continue;
-          const sel = selectedFilters[cfg.key];
-          if (sel.size === 0) continue;
-
-          if (cfg.key === "pendidikan_list") {
-            if (!row.pendidikan_list.some((p) => sel.has(p))) {
-              matchesOther = false;
-              break;
-            }
-          } else if (!sel.has(row[cfg.key])) {
-            matchesOther = false;
-            break;
-          }
-        }
-        if (!matchesOther) continue;
+        if (!rowMatchesFilters(row, targetKey)) continue;
 
         if (targetKey === "pendidikan_list") {
           for (const p of new Set(row.pendidikan_list)) {
@@ -975,14 +1062,59 @@
       return Array.from(counts.entries()).sort((a, b) => a[0].localeCompare(b[0], "id"));
     }
 
+    function renderEducationSpecificityControls() {
+      const presets = [
+        { val: "", label: "Semua" },
+        { val: "3", label: "≤ 3" },
+        { val: "6", label: "≤ 6" },
+        { val: "10", label: "≤ 10" },
+      ];
+      return `
+        <div class="edu-specificity-box">
+          <div class="edu-spec-label">
+            <span>Maks. jurusan per formasi</span>
+            ${maxJurusan !== null ? `<span>≤ ${maxJurusan}</span>` : ""}
+          </div>
+          <div class="edu-preset-row">
+            ${presets
+              .map((p) => {
+                const isActive =
+                  (p.val === "" && maxJurusan === null) ||
+                  (p.val !== "" && maxJurusan === Number(p.val));
+                return `<button type="button" class="preset-btn ${isActive ? "active" : ""}" data-max-preset="${p.val}">${p.label}</button>`;
+              })
+              .join("")}
+            <input
+              class="edu-custom-input"
+              type="text"
+              inputmode="numeric"
+              placeholder="Kustom"
+              value="${escapeHtml(maxJurusanInputValue)}"
+              data-max-jurusan
+              aria-label="Batas maksimal jumlah jurusan"
+            />
+          </div>
+          <label class="edu-strict-toggle">
+            <input type="checkbox" data-strict-edu ${strictEduMode ? "checked" : ""} />
+            <span>
+              <strong>Hanya jurusan terpilih (ketat)</strong>
+              <span class="edu-strict-hint">Sembunyikan formasi yang mencampur jurusan lain &amp; tanpa jurusan.</span>
+            </span>
+          </label>
+        </div>
+      `;
+    }
+
     function renderFilters() {
       const html = FILTER_CONFIG.map((cfg) => {
         const selectedSet = selectedFilters[cfg.key];
         const isCollapsed = collapsedGroups[cfg.key];
         const searchTerm = filterSearchTerms[cfg.key] || "";
         const options = computeOptionCounts(cfg.key);
+        const hasEduMeta = cfg.key === "pendidikan_list" && (maxJurusan !== null || strictEduMode);
         if (
           selectedSet.size === 0 &&
+          !hasEduMeta &&
           (options.length === 0 ||
             (options.length === 1 &&
               (options[0][0] === "(Tidak dicantumkan)" || options[0][0] === "(Tidak ada)")))
@@ -999,6 +1131,7 @@
         const sliced = [...checkedOptions, ...filteredUnchecked.slice(0, maxRender)];
         const visibleCount = checkedOptions.length + filteredUnchecked.length;
         const truncated = filteredUnchecked.length > maxRender;
+        const showClear = selectedSet.size > 0 || hasEduMeta;
 
         return `
           <div class="filter-group ${isCollapsed ? "collapsed" : ""}" data-key="${cfg.key}">
@@ -1008,7 +1141,7 @@
                 ${selectedSet.size ? `<span class="count-pill">${selectedSet.size}</span>` : ""}
               </span>
               ${
-                selectedSet.size
+                showClear
                   ? `<button class="link-btn" type="button" data-clear="${cfg.key}">Hapus</button>`
                   : ""
               }
@@ -1019,6 +1152,7 @@
                   ? `<input class="filter-search" type="search" placeholder="Cari ${escapeHtml(cfg.label.toLowerCase())}..." value="${escapeHtml(filterSearchTerms[cfg.key])}" data-fsearch="${cfg.key}" />`
                   : ""
               }
+              ${cfg.key === "pendidikan_list" ? renderEducationSpecificityControls() : ""}
               <div class="filter-tools">
                 <span>${visibleCount} opsi</span>
                 ${
@@ -1056,21 +1190,7 @@
     }
 
     function applyFiltersAndSort() {
-      const q = els.globalSearch.value.trim();
-
-      filteredRows = allRows.filter((row) => {
-        if (q && !matchesSearch(row._searchBlob, q)) return false;
-        for (const cfg of FILTER_CONFIG) {
-          const sel = selectedFilters[cfg.key];
-          if (sel.size === 0) continue;
-          if (cfg.key === "pendidikan_list") {
-            if (!row.pendidikan_list.some((p) => sel.has(p))) return false;
-          } else if (!sel.has(row[cfg.key])) {
-            return false;
-          }
-        }
-        return true;
-      });
+      filteredRows = allRows.filter((row) => rowMatchesFilters(row, null));
 
       const sortBy = els.sortSelect.value;
       filteredRows.sort((a, b) => {
@@ -1092,6 +1212,16 @@
 
     function renderActiveChips() {
       const chips = [];
+      if (maxJurusan !== null) {
+        chips.push(
+          `<span class="chip">Maks. Jurusan: ≤ ${maxJurusan} <button type="button" data-remove-meta="maxJurusan" aria-label="Hapus batas jurusan">&times;</button></span>`
+        );
+      }
+      if (strictEduMode) {
+        chips.push(
+          `<span class="chip">Mode Pendidikan: Ketat <button type="button" data-remove-meta="strictEduMode" aria-label="Nonaktifkan mode ketat">&times;</button></span>`
+        );
+      }
       for (const cfg of FILTER_CONFIG) {
         for (const val of selectedFilters[cfg.key]) {
           chips.push(
@@ -1116,6 +1246,10 @@
             row.penghasilan_min || row.penghasilan_max
               ? `${formatRupiah(row.penghasilan_min)} – ${formatRupiah(row.penghasilan_max)}`
               : null;
+          const eduBadge =
+            row.pendidikan_count > 0
+              ? `<span class="badge ${row.pendidikan_count <= 6 ? "badge-edu-specific" : "badge-edu-general"}">${row.pendidikan_count} jurusan</span>`
+              : `<span class="badge">Tanpa syarat jurusan</span>`;
           const logoSrc = agencyLogos[row.instansi];
           return `
             <article class="card ${row.id === selectedId ? "selected" : ""}" data-id="${escapeHtml(row.id)}">
@@ -1134,6 +1268,7 @@
               <div class="card-badges">
                 <span class="badge">${escapeHtml(row.jenis_pengadaan)}</span>
                 <span class="badge">${escapeHtml(row.jenis_formasi)}</span>
+                ${eduBadge}
                 ${gaji ? `<span class="badge badge-salary">${gaji}</span>` : ""}
               </div>
             </article>
@@ -1301,8 +1436,8 @@
       els.updatedAt.textContent = "Memuat data formasi...";
       try {
         const [formasiRes, logosRes] = await Promise.all([
-          fetch("data/formasi.json"),
-          fetch("data/logos.json").catch(() => null),
+          fetch("data/formasi.json", { cache: "no-store" }),
+          fetch("data/logos.json", { cache: "no-store" }).catch(() => null),
         ]);
         if (!formasiRes.ok) throw new Error(`Gagal memuat data (${formasiRes.status})`);
         const payload = await formasiRes.json();
@@ -1330,6 +1465,14 @@
         visibleLimit = PAGE_SIZE;
         renderFilters();
         applyFiltersAndSort();
+        return;
+      }
+
+      if (cb.matches('input[type="checkbox"][data-strict-edu]')) {
+        strictEduMode = cb.checked;
+        visibleLimit = PAGE_SIZE;
+        renderFilters();
+        applyFiltersAndSort();
       }
     });
 
@@ -1345,14 +1488,48 @@
           reInput.focus();
           reInput.setSelectionRange(pos, pos);
         }
+        return;
+      }
+
+      if (input.matches("input[data-max-jurusan]")) {
+        const digitsOnly = input.value.replace(/\D+/g, "");
+        const pos = Math.min(input.selectionStart ?? digitsOnly.length, digitsOnly.length);
+        maxJurusanInputValue = digitsOnly;
+        const parsed = digitsOnly ? parseInt(digitsOnly, 10) : null;
+        maxJurusan = parsed && parsed > 0 ? parsed : null;
+        visibleLimit = PAGE_SIZE;
+        renderFilters();
+        applyFiltersAndSort();
+        const reInput = els.filterContainer.querySelector("input[data-max-jurusan]");
+        if (reInput) {
+          reInput.focus();
+          reInput.setSelectionRange(pos, pos);
+        }
       }
     });
 
     els.filterContainer.addEventListener("click", (e) => {
+      const presetBtn = e.target.closest("button[data-max-preset]");
+      if (presetBtn) {
+        const raw = presetBtn.dataset.maxPreset;
+        maxJurusan = raw ? parseInt(raw, 10) : null;
+        maxJurusanInputValue = raw || "";
+        visibleLimit = PAGE_SIZE;
+        renderFilters();
+        applyFiltersAndSort();
+        return;
+      }
+
       const clearBtn = e.target.closest("button[data-clear]");
       if (clearBtn) {
         e.stopPropagation();
-        selectedFilters[clearBtn.dataset.clear].clear();
+        const key = clearBtn.dataset.clear;
+        selectedFilters[key].clear();
+        if (key === "pendidikan_list") {
+          maxJurusan = null;
+          maxJurusanInputValue = "";
+          strictEduMode = false;
+        }
         visibleLimit = PAGE_SIZE;
         renderFilters();
         applyFiltersAndSort();
@@ -1381,6 +1558,21 @@
     });
 
     els.activeChips.addEventListener("click", (e) => {
+      const metaBtn = e.target.closest("button[data-remove-meta]");
+      if (metaBtn) {
+        const meta = metaBtn.dataset.removeMeta;
+        if (meta === "maxJurusan") {
+          maxJurusan = null;
+          maxJurusanInputValue = "";
+        } else if (meta === "strictEduMode") {
+          strictEduMode = false;
+        }
+        visibleLimit = PAGE_SIZE;
+        renderFilters();
+        applyFiltersAndSort();
+        return;
+      }
+
       const btn = e.target.closest("button[data-remove-key]");
       if (!btn) return;
       selectedFilters[btn.dataset.removeKey].delete(btn.dataset.removeVal);
@@ -1409,6 +1601,9 @@
         selectedFilters[cfg.key].clear();
         filterSearchTerms[cfg.key] = "";
       }
+      maxJurusan = null;
+      maxJurusanInputValue = "";
+      strictEduMode = false;
       els.globalSearch.value = "";
       visibleLimit = PAGE_SIZE;
       renderFilters();

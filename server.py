@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
-from fetch_data import fetch_and_save
+from fetch_data import fetch_and_save, format_wib_timestamp
 
 ROOT_DIR = Path(__file__).resolve().parent
 DATA_FILE = ROOT_DIR / "data" / "formasi.json"
@@ -31,9 +31,12 @@ def read_local_formasi() -> dict:
     if not DATA_FILE.exists():
         fetch_and_save(DATA_FILE)
     payload = json.loads(DATA_FILE.read_text(encoding="utf-8"))
-    mtime = datetime.fromtimestamp(DATA_FILE.stat().st_mtime).strftime("%Y-%m-%d %H:%M:%S")
+    updated_at = payload.get("updated_at")
+    if not updated_at:
+        mtime_dt = datetime.fromtimestamp(DATA_FILE.stat().st_mtime).astimezone()
+        updated_at, _ = format_wib_timestamp(mtime_dt)
     return {
-        "updated_at": mtime,
+        "updated_at": updated_at,
         "count": len(payload.get("data", [])),
         "data": payload.get("data", []),
         "logos": read_logos(),

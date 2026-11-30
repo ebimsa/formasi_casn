@@ -1,0 +1,79 @@
+"""Unit tests for fetch_data, server timestamp handling, and UI filter logic."""
+
+from __future__ import annotations
+
+import json
+import tempfile
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from unittest.mock import MagicMock, patch
+
+import fetch_data
+import server
+
+
+class FetchDataTests(unittest.TestCase):
+    def test_format_wib_timestamp_uses_indonesian_months(self) -> None:
+        dt = datetime(2026, 11, 30, 0, 5, tzinfo=timezone(timedelta(hours=7)))
+        readable, iso_str = fetch_data.format_wib_timestamp(dt)
+        self.assertEqual(readable, "30 November 2026, 00:05 WIB")
+        self.assertEqual(iso_str, "2026-11-30T00:05:00+07:00")
+
+    def test_fetch_and_save_atomic_and_only_if_changed(self) -> None:
+        sample_api = {"status": 200, "data": [{"id": "1", "nama_jabatan": "Prakom"}]}
+        encoded = json.dumps(sample_api).encode("utf-8")
+
+        mock_resp = MagicMock()
+        mock_resp.read.return_value = encoded
+        mock_resp.__enter__.return_value = mock_resp
+        mock_resp.__exit__.return_value = False
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            dest = Path(tmpdir) / "formasi.json"
+            with patch("urllib.request.urlopen", return_value=mock_resp):
+                first = fetch_data.fetch_and_save(dest, only_if_changed=True)
+                self.assertIn("updated_at", first)
+                self.assertIn("fetched_at_iso", first)
+                self.assertTrue(dest.exists())
+                self.assertFalse(dest.with_name("formasi.json.tmp").exists())
+
+                saved_first = json.loads(dest.read_text(encoding="utf-8"))
+                self.assertEqual(saved_first["data"], sample_api["data"])
+
+                # Second call with identical data should return existing payload without rewriting
+                first_mtime = dest.stat().st_mtime_ns
+                second = fetch_data.fetch_and_save(dest, only_if_changed=True)
+                self.assertEqual(second["updated_at"], first["updated_at"])
+                self.assertEqual(dest.stat().st_mtime_ns, first_mtime)
+
+    def test_fetch_and_save_rejects_below_min_records(self) -> None:
+        encoded = json.dumps({"status": 200, "data": []}).encode("utf-8")
+        mock_resp = MagicMock()
+        mock_resp.read.return_value = encoded
+        mock_resp.__enter__.return_value = mock_resp
+        mock_resp.__exit__.return_value = False
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            dest = Path(tmpdir) / "formasi.json"
+            with patch("urllib.request.urlopen", return_value=mock_resp):
+                with self.assertRaises(RuntimeError):
+                    fetch_data.fetch_and_save(dest, retries=1, min_records=1)
+
+    def test_read_local_formasi_prefers_payload_updated_at(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            data_file = Path(tmpdir) / "formasi.json"
+            data_file.write_text(
+                json.dumps({"updated_at": "30 November 2026, 00:00 WIB", "data": [{"id": "x"}]}),
+                encoding="utf-8",
+            )
+            with patch.object(server, "DATA_FILE", data_file), patch.object(
+                server, "LOGOS_FILE", Path(tmpdir) / "missing_logos.json"
+            ):
+                result = server.read_local_formasi()
+                self.assertEqual(result["updated_at"], "30 November 2026, 00:00 WIB")
+                self.assertEqual(result["count"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

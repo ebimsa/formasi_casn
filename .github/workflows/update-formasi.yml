@@ -1,0 +1,57 @@
+name: Update Data Formasi CASN
+
+on:
+  schedule:
+    # Setiap hari pukul 00:00 WIB (17:00 UTC)
+    - cron: "0 17 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-formasi
+  cancel-in-progress: false
+
+jobs:
+  update-formasi:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch latest formasi data
+        run: python fetch_data.py --only-if-changed --min-records 1
+
+      - name: Validate JSON and check changes
+        id: check
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          payload = json.loads(Path("data/formasi.json").read_text(encoding="utf-8"))
+          assert isinstance(payload.get("data"), list) and len(payload["data"]) > 0
+          assert payload.get("updated_at")
+          print(f"Validated {len(payload['data'])} records (updated_at={payload['updated_at']})")
+          PY
+          if git diff --quiet -- data/formasi.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit and push updated data
+        if: steps.check.outputs.changed == 'true'
+        run: |
+          UPDATED_AT=$(python -c "import json; print(json.load(open('data/formasi.json', encoding='utf-8')).get('updated_at', ''))")
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/formasi.json
+          git commit -m "chore: update data formasi CASN (${UPDATED_AT})"
+          git push
