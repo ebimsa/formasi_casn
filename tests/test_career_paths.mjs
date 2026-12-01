@@ -48,7 +48,7 @@ function loadIndexWithCareerConfig() {
   vm.createContext(context);
   vm.runInContext(
     scriptBody +
-      "\nthis.__exports = { setCareerConfig, normalizeRows, applyFiltersAndSort, renderFilters, renderActiveChips, renderDetail, setState: (s) => { if ('antiMentokOnly' in s) antiMentokOnly = s.antiMentokOnly; if ('maxJurusan' in s) maxJurusan = s.maxJurusan; }, getState: () => ({ allRows, filteredRows, selectedFilters, antiMentokOnly }), setAllRows: (r) => { allRows = r; } };",
+      "\nthis.__exports = { setCareerConfig, setPayloadCatalogs, normalizeRows, applyFiltersAndSort, renderFilters, renderActiveChips, renderDetail, setState: (s) => { if ('antiMentokOnly' in s) antiMentokOnly = s.antiMentokOnly; if ('maxJurusan' in s) maxJurusan = s.maxJurusan; }, getState: () => ({ allRows, filteredRows, selectedFilters, antiMentokOnly }), setAllRows: (r) => { allRows = r; } };",
     context
   );
 
@@ -57,9 +57,10 @@ function loadIndexWithCareerConfig() {
   return { api: context.__exports, elements };
 }
 
-test("all 8,415 real formasi records classify cleanly with valid career tiers and unit levels", () => {
+test("all real formasi records classify cleanly with valid career tiers and unit levels", () => {
   const { api } = loadIndexWithCareerConfig();
   const payload = JSON.parse(fs.readFileSync(path.resolve("data/formasi.json"), "utf8"));
+  api.setPayloadCatalogs(payload);
   const rows = api.normalizeRows(payload.data);
 
   const validTiers = new Set(["pejabat_tinggi", "jf_ahli_panjang", "jp_kader", "terbatas_mentok"]);
@@ -112,6 +113,7 @@ test("all 8,415 real formasi records classify cleanly with valid career tiers an
 test("antiMentokOnly + maxJurusan + renderDetail career roadmap integration", () => {
   const { api, elements } = loadIndexWithCareerConfig();
   const payload = JSON.parse(fs.readFileSync(path.resolve("data/formasi.json"), "utf8"));
+  api.setPayloadCatalogs(payload);
   const rows = api.normalizeRows(payload.data);
   api.setAllRows(rows);
 

@@ -31,13 +31,20 @@ function loadIndexScript() {
     return elements.get(id);
   };
 
+  const storage = new Map();
   const context = {
     console,
     setTimeout,
     clearTimeout,
+    URLSearchParams,
+    localStorage: {
+      getItem: (k) => (storage.has(k) ? storage.get(k) : null),
+      setItem: (k, v) => storage.set(k, String(v)),
+      removeItem: (k) => storage.delete(k),
+    },
     fetch: async () => ({ ok: true, json: async () => ({ data: [] }) }),
     alert() {},
-    window: { innerWidth: 1280 },
+    window: { innerWidth: 1280, location: { search: "", pathname: "/", href: "http://localhost/" }, history: { replaceState() {} } },
     document: {
       getElementById: getEl,
       createElement: () => makeEl(),
@@ -49,7 +56,7 @@ function loadIndexScript() {
   vm.createContext(context);
   vm.runInContext(
     scriptBody +
-      "\nthis.__exports = { normalizeRows, rowMatchesFilters, computeOptionCounts, applyFiltersAndSort, renderFilters, renderActiveChips, renderCards, setState: (s) => { if ('maxJurusan' in s) maxJurusan = s.maxJurusan; if ('strictEduMode' in s) strictEduMode = s.strictEduMode; }, getState: () => ({ allRows, filteredRows, selectedFilters, maxJurusan, strictEduMode }), setAllRows: (r) => { allRows = r; } };",
+      "\nthis.__exports = { setPayloadCatalogs, normalizeRows, getRowRequirements, rowMatchesFilters, computeOptionCounts, applyFiltersAndSort, renderFilters, renderActiveChips, renderCards, renderDetail, restoreFilterState, saveFilterState, buildFilterQueryString, applyQueryString, computeFilteredStats, toggleSavedFormasi, toggleReqChecklist, setState: (s) => { if ('maxJurusan' in s) maxJurusan = s.maxJurusan; if ('strictEduMode' in s) strictEduMode = s.strictEduMode; if ('registrationStatusFilter' in s) registrationStatusFilter = s.registrationStatusFilter; if ('usiaSaya' in s) usiaSaya = s.usiaSaya; if ('minGaji' in s) minGaji = s.minGaji; if ('strFilter' in s) strFilter = s.strFilter; if ('disabilitasOnly' in s) disabilitasOnly = s.disabilitasOnly; if ('savedOnly' in s) savedOnly = s.savedOnly; if ('antiMentokOnly' in s) antiMentokOnly = s.antiMentokOnly; }, getState: () => ({ allRows, filteredRows, selectedFilters, collapsedGroups, maxJurusan, strictEduMode, registrationStatusFilter, usiaSaya, minGaji, strFilter, disabilitasOnly, savedOnly, savedIds, checkedReqKeys, antiMentokOnly }), setAllRows: (r) => { allRows = r; } };",
     context
   );
   return { api: context.__exports, elements };
@@ -194,6 +201,7 @@ test("maxJurusan and strictEduMode filter out 20-major generalist and null-edu r
 test("smoke test against real data/formasi.json dataset", () => {
   const { api } = loadIndexScript();
   const payload = JSON.parse(fs.readFileSync(path.resolve("data/formasi.json"), "utf8"));
+  api.setPayloadCatalogs(payload);
   const rows = api.normalizeRows(payload.data);
   api.setAllRows(rows);
 
@@ -208,7 +216,182 @@ test("smoke test against real data/formasi.json dataset", () => {
   assert.ok(allMatches > specificMatches, "maxJurusan=6 should narrow generalist matches");
   assert.ok(specificMatches > 0, "maxJurusan=6 should still retain specific IT roles");
   assert.ok(
-    api.getState().filteredRows.every((r) => r.pendidikan_count > 0 && r.pendidikan_count <= 6),
-    "Every filtered row must have 1..6 majors"
+    api.getState().filteredRows.every((r) => r.pendidikan_count > 0 && r.pendidikan_count <= 6 && !r.is_semua_jurusan),
+    "Every filtered row must have 1..6 specific majors and exclude SEMUA JURUSAN"
   );
+});
+
+test("SSCASN parity: registration status, injected STR/disabilitas reqs, and SEMUA JURUSAN behavior", () => {
+  const { api, elements } = loadIndexScript();
+  const payload = {
+    req_catalog: [{ nama: "Pasfoto", mandatory: 1 }],
+    jobdesc_catalog: ["Merawat pasien"],
+    edu_catalog: ["D-IV SEMUA JURUSAN | S-1 SEMUA JURUSAN", "PROFESI NERS"],
+    gp_catalog: ["Diploma IV | S-1/Sarjana", "Profesi"],
+    data: [
+      {
+        id: "open-str",
+        instansi: "Kementerian Kesehatan",
+        nama_jabatan: "Perawat Ahli Pertama",
+        nama_event: "Seleksi CASN Nasional 2026",
+        jenis_pengadaan: "CPNS",
+        jenis_formasi: "UMUM",
+        jabatan_kode: "JF0010011",
+        jumlah: 4,
+        usia_min: 18,
+        usia_max: 35,
+        penghasilan_min: 6000000,
+        penghasilan_max: 8000000,
+        is_butuh_str: "1",
+        is_disabilitas: "1",
+        jobdesc_id: 0,
+        edu_id: 1,
+        gp_id: 1,
+        req_ids: [0],
+      },
+      {
+        id: "closed-semua",
+        instansi: "Kementerian Sosial",
+        nama_jabatan: "PENATA LAYANAN OPERASIONAL",
+        nama_event: "Seleksi CASN Sekolah Rakyat 2026",
+        jenis_pengadaan: "PPPK Teknis",
+        jenis_formasi: "PENYANDANG DISABILITAS",
+        jabatan_kode: "JP4291224",
+        jumlah: 10,
+        usia_min: 20,
+        usia_max: 45,
+        penghasilan_min: null,
+        penghasilan_max: null,
+        is_butuh_str: null,
+        is_disabilitas: "1",
+        jobdesc_id: null,
+        edu_id: 0,
+        gp_id: 0,
+        req_ids: [0],
+      },
+    ],
+  };
+
+  api.setPayloadCatalogs(payload);
+  const rows = api.normalizeRows(payload.data);
+  api.setAllRows(rows);
+
+  assert.equal(rows[0].jobdesc, "Merawat pasien");
+  assert.equal(rows[0].nama_pendidikan, "PROFESI NERS");
+  assert.equal(rows[0].is_registration_open, true);
+  assert.equal(rows[1].is_registration_open, false);
+  assert.equal(rows[1].is_semua_jurusan, true);
+
+  // Injected STR requirement & Disabilitas requirements
+  const reqs0 = api.getRowRequirements(rows[0]);
+  assert.ok(reqs0.some((r) => /Surat Tanda Register \(STR\)/i.test(r.nama)));
+  const reqs1 = api.getRowRequirements(rows[1]);
+  assert.ok(reqs1.some((r) => /Surat Keterangan Disabilitas/i.test(r.nama)));
+  assert.ok(reqs1.some((r) => /Link Video Disabilitas/i.test(r.nama)));
+
+  // SEMUA JURUSAN excluded from maxJurusan=6
+  api.setState({ maxJurusan: 6, registrationStatusFilter: "all" });
+  api.applyFiltersAndSort();
+  assert.deepEqual(api.getState().filteredRows.map((r) => r.id), ["open-str"]);
+
+  // Card badges for SEMUA JURUSAN, STR, and closed status
+  api.setState({ maxJurusan: null, registrationStatusFilter: "all" });
+  api.applyFiltersAndSort();
+  const cardHtml = elements.get("cardList").innerHTML;
+  assert.match(cardHtml, /Semua jurusan/);
+  assert.match(cardHtml, /Wajib STR/);
+  assert.match(cardHtml, /Ramah Disabilitas/);
+  assert.match(cardHtml, /Pendaftaran Selesai/);
+
+  // Status filter open vs closed
+  api.setState({ registrationStatusFilter: "open" });
+  api.applyFiltersAndSort();
+  assert.deepEqual(api.getState().filteredRows.map((r) => r.id), ["open-str"]);
+
+  // Applicant filters: usiaSaya, minGaji, strFilter, disabilitasOnly, jenjang_list
+  api.setState({ registrationStatusFilter: "all", usiaSaya: 40 });
+  api.applyFiltersAndSort();
+  assert.deepEqual(api.getState().filteredRows.map((r) => r.id), ["closed-semua"]);
+
+  api.setState({ usiaSaya: null, minGaji: 7000000 });
+  api.applyFiltersAndSort();
+  assert.deepEqual(api.getState().filteredRows.map((r) => r.id), ["open-str"]);
+
+  api.setState({ minGaji: null, strFilter: "no" });
+  api.applyFiltersAndSort();
+  assert.deepEqual(api.getState().filteredRows.map((r) => r.id), ["closed-semua"]);
+
+  api.setState({ strFilter: "all", disabilitasOnly: true });
+  api.applyFiltersAndSort();
+  assert.equal(api.getState().filteredRows.length, 2);
+
+  api.setState({ disabilitasOnly: false });
+  api.getState().selectedFilters.jenjang_list.add("Profesi");
+  api.applyFiltersAndSort();
+  assert.deepEqual(api.getState().filteredRows.map((r) => r.id), ["open-str"]);
+});
+
+test("decision tools: save/savedOnly, req checklist, restoreFilterState career_tier_label fix, URL query, stats", () => {
+  const { api, elements } = loadIndexScript();
+  const rows = api.normalizeRows([
+    {
+      ...SAMPLE_SPECIFIC_6_IT,
+      nama_event: "Seleksi CASN Nasional 2026",
+      group_pendidikan: "S-1/Sarjana",
+      penghasilan_min: 7000000,
+      penghasilan_max: 9000000,
+      usia_min: 18,
+      usia_max: 35,
+      persyaratan: [{ nama: "Ijazah asli", mandatory: 1 }],
+    },
+    {
+      ...SAMPLE_GENERAL_20,
+      nama_event: "Seleksi CASN Nasional 2026",
+      group_pendidikan: "S-1/Sarjana",
+      penghasilan_min: 5000000,
+      penghasilan_max: 6500000,
+      usia_min: 18,
+      usia_max: 30,
+      persyaratan: [{ nama: "Ijazah asli", mandatory: 1 }],
+    },
+  ]);
+  api.setAllRows(rows);
+
+  // Save & savedOnly filter
+  api.toggleSavedFormasi("specific-6-it");
+  assert.equal(api.getState().savedIds.has("specific-6-it"), true);
+  api.setState({ savedOnly: true });
+  api.applyFiltersAndSort();
+  assert.deepEqual(api.getState().filteredRows.map((r) => r.id), ["specific-6-it"]);
+
+  // Checklist persistence in detail view
+  api.toggleReqChecklist("Ijazah asli");
+  api.renderDetail("specific-6-it");
+  assert.match(elements.get("detailPanel").innerHTML, /1 \/ 1 berkas siap/);
+
+  // restoreFilterState opens career_tier_label (not stale career_tier)
+  api.setState({ savedOnly: false, antiMentokOnly: true });
+  api.saveFilterState();
+  api.getState().collapsedGroups.career_tier_label = true;
+  api.restoreFilterState();
+  assert.equal(api.getState().collapsedGroups.career_tier_label, false);
+
+  // URL query round-trip
+  api.setState({ usiaSaya: 28, minGaji: 7000000, registrationStatusFilter: "open" });
+  const qs = api.buildFilterQueryString();
+  assert.match(qs, /usia=28/);
+  assert.match(qs, /gaji=7000000/);
+
+  api.setState({ usiaSaya: null, minGaji: null, registrationStatusFilter: "all" });
+  api.applyQueryString("?" + qs);
+  assert.equal(api.getState().usiaSaya, 28);
+  assert.equal(api.getState().minGaji, 7000000);
+  assert.equal(api.getState().registrationStatusFilter, "open");
+
+  // Dynamic stats calculation
+  const stats = api.computeFilteredStats(rows);
+  assert.equal(stats.totalFormasi, 2);
+  assert.equal(stats.totalKebutuhan, 15);
+  assert.equal(stats.openCount, 2);
+  assert.ok(stats.topInstansi.length === 2);
 });
