@@ -21,17 +21,29 @@ class FetchDataTests(unittest.TestCase):
         self.assertEqual(iso_str, "2026-11-30T00:05:00+07:00")
 
     def test_fetch_and_save_atomic_and_only_if_changed(self) -> None:
-        sample_api = {"status": 200, "data": [{"id": "1", "nama_jabatan": "Prakom"}]}
-        encoded = json.dumps(sample_api).encode("utf-8")
+        events_api = {
+            "status": 200,
+            "error": False,
+            "data": [{"event_id": "ev-1", "nama_event": "Seleksi CASN Nasional 2026"}],
+        }
+        spf_api = {
+            "status": 200,
+            "error": False,
+            "data": [{"id": "1", "nama_jabatan": "Prakom"}],
+        }
 
-        mock_resp = MagicMock()
-        mock_resp.read.return_value = encoded
-        mock_resp.__enter__.return_value = mock_resp
-        mock_resp.__exit__.return_value = False
+        def fake_urlopen(req, timeout=60):
+            url = req.full_url if hasattr(req, "full_url") else str(req)
+            body = events_api if url.endswith("/portal/api/event") else spf_api
+            mock_resp = MagicMock()
+            mock_resp.read.return_value = json.dumps(body).encode("utf-8")
+            mock_resp.__enter__.return_value = mock_resp
+            mock_resp.__exit__.return_value = False
+            return mock_resp
 
         with tempfile.TemporaryDirectory() as tmpdir:
             dest = Path(tmpdir) / "formasi.json"
-            with patch("urllib.request.urlopen", return_value=mock_resp):
+            with patch("urllib.request.urlopen", side_effect=fake_urlopen):
                 first = fetch_data.fetch_and_save(dest, only_if_changed=True)
                 self.assertIn("updated_at", first)
                 self.assertIn("fetched_at_iso", first)
@@ -39,7 +51,9 @@ class FetchDataTests(unittest.TestCase):
                 self.assertFalse(dest.with_name("formasi.json.tmp").exists())
 
                 saved_first = json.loads(dest.read_text(encoding="utf-8"))
-                self.assertEqual(saved_first["data"], sample_api["data"])
+                self.assertEqual(len(saved_first["data"]), 1)
+                self.assertEqual(saved_first["data"][0]["nama_jabatan"], "Prakom")
+                self.assertEqual(saved_first["data"][0]["event_id"], "ev-1")
 
                 # Second call with identical data should return existing payload without rewriting
                 first_mtime = dest.stat().st_mtime_ns
@@ -48,15 +62,25 @@ class FetchDataTests(unittest.TestCase):
                 self.assertEqual(dest.stat().st_mtime_ns, first_mtime)
 
     def test_fetch_and_save_rejects_below_min_records(self) -> None:
-        encoded = json.dumps({"status": 200, "data": []}).encode("utf-8")
-        mock_resp = MagicMock()
-        mock_resp.read.return_value = encoded
-        mock_resp.__enter__.return_value = mock_resp
-        mock_resp.__exit__.return_value = False
+        events_api = {
+            "status": 200,
+            "error": False,
+            "data": [{"event_id": "ev-1", "nama_event": "Seleksi CASN Nasional 2026"}],
+        }
+        empty_spf_api = {"status": 200, "error": False, "data": []}
+
+        def fake_urlopen(req, timeout=60):
+            url = req.full_url if hasattr(req, "full_url") else str(req)
+            body = events_api if url.endswith("/portal/api/event") else empty_spf_api
+            mock_resp = MagicMock()
+            mock_resp.read.return_value = json.dumps(body).encode("utf-8")
+            mock_resp.__enter__.return_value = mock_resp
+            mock_resp.__exit__.return_value = False
+            return mock_resp
 
         with tempfile.TemporaryDirectory() as tmpdir:
             dest = Path(tmpdir) / "formasi.json"
-            with patch("urllib.request.urlopen", return_value=mock_resp):
+            with patch("urllib.request.urlopen", side_effect=fake_urlopen):
                 with self.assertRaises(RuntimeError):
                     fetch_data.fetch_and_save(dest, retries=1, min_records=1)
 

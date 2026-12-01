@@ -1073,6 +1073,7 @@
     let allRows = [];
     let filteredRows = [];
     let agencyLogos = {};
+    let reqCatalog = [];
     let careerConfig = DEFAULT_CAREER_CONFIG;
     let specialRoleMap = new Map();
     let visibleLimit = PAGE_SIZE;
@@ -1823,7 +1824,11 @@
       const row = allRows.find((r) => r.id === id);
       if (!row) return;
 
-      const reqs = Array.isArray(row.persyaratan) ? row.persyaratan : [];
+      const reqs = Array.isArray(row.persyaratan)
+        ? row.persyaratan
+        : Array.isArray(row.req_ids)
+          ? row.req_ids.map((idx) => reqCatalog[idx]).filter(Boolean)
+          : [];
       const usia =
         row.usia_min !== null && row.usia_max !== null ? `${row.usia_min} – ${row.usia_max} tahun` : "-";
       const gaji =
@@ -2023,6 +2028,7 @@
         const careerPayload = careerRes && careerRes.ok ? await careerRes.json() : null;
         setCareerConfig(careerPayload);
         agencyLogos = normalizeLogos(logosPayload);
+        reqCatalog = Array.isArray(payload.req_catalog) ? payload.req_catalog : [];
         allRows = normalizeRows(payload.data || []);
         const fetchedAt = payload.updated_at || DATA_FETCHED_AT;
         els.updatedAt.textContent = `Menampilkan ${allRows.length.toLocaleString("id-ID")} data formasi • Data diambil pada: ${fetchedAt}`;
