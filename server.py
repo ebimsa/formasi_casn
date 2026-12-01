@@ -14,6 +14,7 @@ from fetch_data import fetch_and_save, format_wib_timestamp
 
 ROOT_DIR = Path(__file__).resolve().parent
 DATA_FILE = ROOT_DIR / "data" / "formasi.json"
+META_FILE = ROOT_DIR / "data" / "meta.json"
 LOGOS_FILE = ROOT_DIR / "data" / "logos.json"
 CAREER_PATHS_FILE = ROOT_DIR / "data" / "career_paths.json"
 LOGOS_DIR = ROOT_DIR / "assets" / "logos"
@@ -32,7 +33,15 @@ def read_local_formasi() -> dict:
     if not DATA_FILE.exists():
         fetch_and_save(DATA_FILE)
     payload = json.loads(DATA_FILE.read_text(encoding="utf-8"))
-    updated_at = payload.get("updated_at")
+    meta_file = DATA_FILE.with_name("meta.json")
+    updated_at = None
+    if meta_file.exists():
+        try:
+            updated_at = json.loads(meta_file.read_text(encoding="utf-8")).get("updated_at")
+        except (OSError, ValueError):
+            updated_at = None
+    if not updated_at:
+        updated_at = payload.get("updated_at")
     if not updated_at:
         mtime_dt = datetime.fromtimestamp(DATA_FILE.stat().st_mtime).astimezone()
         updated_at, _ = format_wib_timestamp(mtime_dt)
@@ -81,6 +90,9 @@ class FormasiHandler(BaseHTTPRequestHandler):
             return
         if parsed.path == "/data/formasi.json":
             self._send_file(DATA_FILE)
+            return
+        if parsed.path == "/data/meta.json":
+            self._send_file(DATA_FILE.with_name("meta.json"))
             return
         if parsed.path == "/data/logos.json":
             self._send_file(LOGOS_FILE)

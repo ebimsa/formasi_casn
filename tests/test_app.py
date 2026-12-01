@@ -55,11 +55,18 @@ class FetchDataTests(unittest.TestCase):
                 self.assertEqual(saved_first["data"][0]["nama_jabatan"], "Prakom")
                 self.assertEqual(saved_first["data"][0]["event_id"], "ev-1")
 
-                # Second call with identical data should return existing payload without rewriting
+                # Second call with identical data keeps formasi.json untouched but updates meta.json fetch time
                 first_mtime = dest.stat().st_mtime_ns
-                second = fetch_data.fetch_and_save(dest, only_if_changed=True)
-                self.assertEqual(second["updated_at"], first["updated_at"])
+                with patch.object(
+                    fetch_data,
+                    "format_wib_timestamp",
+                    return_value=("2 Desember 2026, 02:30 WIB", "2026-12-02T02:30:00+07:00"),
+                ):
+                    second = fetch_data.fetch_and_save(dest, only_if_changed=True)
+                self.assertEqual(second["updated_at"], "2 Desember 2026, 02:30 WIB")
                 self.assertEqual(dest.stat().st_mtime_ns, first_mtime)
+                meta_saved = json.loads(dest.with_name("meta.json").read_text(encoding="utf-8"))
+                self.assertEqual(meta_saved["updated_at"], "2 Desember 2026, 02:30 WIB")
 
     def test_fetch_and_save_rejects_below_min_records(self) -> None:
         events_api = {
@@ -92,6 +99,8 @@ class FetchDataTests(unittest.TestCase):
                 encoding="utf-8",
             )
             with patch.object(server, "DATA_FILE", data_file), patch.object(
+                server, "META_FILE", Path(tmpdir) / "missing_meta.json"
+            ), patch.object(
                 server, "LOGOS_FILE", Path(tmpdir) / "missing_logos.json"
             ):
                 result = server.read_local_formasi()

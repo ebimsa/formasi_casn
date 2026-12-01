@@ -63,10 +63,12 @@ jobs:
 
           payload = json.loads(Path("data/formasi.json").read_text(encoding="utf-8"))
           assert isinstance(payload.get("data"), list) and len(payload["data"]) > 0
-          assert payload.get("updated_at")
-          print(f"Validated {len(payload['data'])} records (updated_at={payload['updated_at']})")
+          meta = json.loads(Path("data/meta.json").read_text(encoding="utf-8")) if Path("data/meta.json").exists() else {}
+          updated_at = meta.get("updated_at") or payload.get("updated_at")
+          assert updated_at
+          print(f"Validated {len(payload['data'])} records (last_fetched={updated_at})")
           PY
-          if [ -z "$(git status --porcelain -- data/formasi.json data/logos.json assets/logos)" ]; then
+          if [ -z "$(git status --porcelain -- data/meta.json data/formasi.json data/logos.json assets/logos)" ]; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
@@ -75,9 +77,9 @@ jobs:
       - name: Commit and push updated data
         if: steps.check.outputs.changed == 'true'
         run: |
-          UPDATED_AT=$(python -c "import json; print(json.load(open('data/formasi.json', encoding='utf-8')).get('updated_at', ''))")
+          UPDATED_AT=$(python -c "import json; from pathlib import Path; p=Path('data/meta.json'); d=json.loads((p if p.exists() else Path('data/formasi.json')).read_text(encoding='utf-8')); print(d.get('updated_at', ''))")
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/formasi.json data/logos.json assets/logos
-          git commit -m "chore: update data formasi CASN (${UPDATED_AT})"
+          git add data/meta.json data/formasi.json data/logos.json assets/logos
+          git commit -m "chore: sync data formasi CASN (${UPDATED_AT})"
           git push

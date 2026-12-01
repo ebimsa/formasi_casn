@@ -112,6 +112,17 @@ def _compact_persyaratan(rows: list[dict]) -> tuple[list[dict], list[dict]]:
     return catalog, compacted
 
 
+def _write_atomic_json(path: Path, payload: dict) -> None:
+    """Write JSON dictionary atomically to path."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = path.with_name(f"{path.name}.tmp")
+    tmp_path.write_text(
+        json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8",
+    )
+    os.replace(tmp_path, path)
+
+
 def fetch_and_save(
     output_path: Path,
     retries: int = 3,
@@ -155,21 +166,27 @@ def fetch_and_save(
         )
 
     req_catalog, compacted_rows = _compact_persyaratan(combined_rows)
+    updated_at, fetched_at_iso = format_wib_timestamp()
+    meta_path = output_path.with_name("meta.json")
+    meta_payload = {
+        "updated_at": updated_at,
+        "fetched_at_iso": fetched_at_iso,
+        "count": len(compacted_rows),
+    }
 
     if only_if_changed and output_path.exists():
         try:
             existing = json.loads(output_path.read_text(encoding="utf-8"))
             if (
                 isinstance(existing, dict)
-                and existing.get("updated_at")
                 and existing.get("req_catalog") == req_catalog
                 and existing.get("data") == compacted_rows
             ):
-                return existing
+                _write_atomic_json(meta_path, meta_payload)
+                return {**existing, "updated_at": updated_at, "fetched_at_iso": fetched_at_iso}
         except (OSError, ValueError):
             pass
 
-    updated_at, fetched_at_iso = format_wib_timestamp()
     payload = {
         "status": 200,
         "error": False,
@@ -180,13 +197,8 @@ def fetch_and_save(
         "data": compacted_rows,
     }
 
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    tmp_path = output_path.with_name(f"{output_path.name}.tmp")
-    tmp_path.write_text(
-        json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
-        encoding="utf-8",
-    )
-    os.replace(tmp_path, output_path)
+    _write_atomic_json(output_path, payload)
+    _write_atomic_json(meta_path, meta_payload)
     return payload
 
 

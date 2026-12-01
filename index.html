@@ -2017,20 +2017,22 @@
     async function loadFormasi() {
       els.updatedAt.textContent = "Memuat data formasi...";
       try {
-        const [formasiRes, logosRes, careerRes] = await Promise.all([
+        const [formasiRes, metaRes, logosRes, careerRes] = await Promise.all([
           fetch("data/formasi.json", { cache: "no-store" }),
+          fetch("data/meta.json", { cache: "no-store" }).catch(() => null),
           fetch("data/logos.json", { cache: "no-store" }).catch(() => null),
           fetch("data/career_paths.json", { cache: "no-store" }).catch(() => null),
         ]);
         if (!formasiRes.ok) throw new Error(`Gagal memuat data (${formasiRes.status})`);
         const payload = await formasiRes.json();
+        const metaPayload = metaRes && metaRes.ok ? await metaRes.json() : null;
         const logosPayload = logosRes && logosRes.ok ? await logosRes.json() : {};
         const careerPayload = careerRes && careerRes.ok ? await careerRes.json() : null;
         setCareerConfig(careerPayload);
         agencyLogos = normalizeLogos(logosPayload);
         reqCatalog = Array.isArray(payload.req_catalog) ? payload.req_catalog : [];
         allRows = normalizeRows(payload.data || []);
-        const fetchedAt = payload.updated_at || DATA_FETCHED_AT;
+        const fetchedAt = (metaPayload && metaPayload.updated_at) || payload.updated_at || DATA_FETCHED_AT;
         els.updatedAt.textContent = `Menampilkan ${allRows.length.toLocaleString("id-ID")} data formasi • Data diambil pada: ${fetchedAt}`;
         visibleLimit = PAGE_SIZE;
         restoreFilterState();
