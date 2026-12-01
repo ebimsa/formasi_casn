@@ -77,6 +77,9 @@ class ServerE2ETests(unittest.TestCase):
             html = resp.read().decode("utf-8")
             self.assertIn("data-max-preset", html)
             self.assertIn("data-strict-edu", html)
+            self.assertIn("btnOpenCompare", html)
+            self.assertIn("btnOpenStats", html)
+            self.assertIn("data-status-filter", html)
 
         with urllib.request.urlopen(self._url("/data/formasi.json"), timeout=5) as resp:
             self.assertEqual(resp.status, 200)

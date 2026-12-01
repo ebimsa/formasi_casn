@@ -21,6 +21,9 @@ LOGOS_DIR = ROOT_DIR / "assets" / "logos"
 INDEX_FILE = ROOT_DIR / "index.html"
 
 
+DEFAULT_META_FILE = ROOT_DIR / "data" / "meta.json"
+
+
 def read_logos() -> dict[str, str]:
     """Load local agency logo path mapping if available."""
     if LOGOS_FILE.exists():
@@ -33,21 +36,27 @@ def read_local_formasi() -> dict:
     if not DATA_FILE.exists():
         fetch_and_save(DATA_FILE)
     payload = json.loads(DATA_FILE.read_text(encoding="utf-8"))
-    meta_file = DATA_FILE.with_name("meta.json")
-    updated_at = None
+    meta_file = META_FILE if META_FILE != DEFAULT_META_FILE else DATA_FILE.with_name("meta.json")
+    meta_data: dict = {}
     if meta_file.exists():
         try:
-            updated_at = json.loads(meta_file.read_text(encoding="utf-8")).get("updated_at")
+            loaded_meta = json.loads(meta_file.read_text(encoding="utf-8"))
+            if isinstance(loaded_meta, dict):
+                meta_data = loaded_meta
         except (OSError, ValueError):
-            updated_at = None
-    if not updated_at:
-        updated_at = payload.get("updated_at")
+            meta_data = {}
+    updated_at = meta_data.get("updated_at") or payload.get("updated_at")
     if not updated_at:
         mtime_dt = datetime.fromtimestamp(DATA_FILE.stat().st_mtime).astimezone()
         updated_at, _ = format_wib_timestamp(mtime_dt)
     return {
         "updated_at": updated_at,
         "count": len(payload.get("data", [])),
+        "req_catalog": payload.get("req_catalog", []),
+        "jobdesc_catalog": payload.get("jobdesc_catalog", []),
+        "edu_catalog": payload.get("edu_catalog", []),
+        "gp_catalog": payload.get("gp_catalog", []),
+        "changes": meta_data.get("changes"),
         "data": payload.get("data", []),
         "logos": read_logos(),
     }
