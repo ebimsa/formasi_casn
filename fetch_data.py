@@ -92,7 +92,18 @@ def fetch_and_save(
             )
             os.replace(tmp_path, output_path)
             return payload
+        except urllib.error.HTTPError as exc:
+            server_hdr = exc.headers.get("Server", "-") if exc.headers else "-"
+            print(
+                f"[Attempt {attempt}/{retries}] HTTP {exc.code} {exc.reason} "
+                f"(Server: {server_hdr}) from {API_URL}",
+                flush=True,
+            )
+            last_error = exc
+            if attempt < retries:
+                time.sleep(2 * attempt)
         except (urllib.error.URLError, TimeoutError, ValueError) as exc:
+            print(f"[Attempt {attempt}/{retries}] Error fetching {API_URL}: {exc}", flush=True)
             last_error = exc
             if attempt < retries:
                 time.sleep(2 * attempt)

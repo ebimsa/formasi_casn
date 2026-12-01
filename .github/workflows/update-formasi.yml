@@ -2,8 +2,14 @@ name: Update Data Formasi CASN
 
 on:
   schedule:
-    # Setiap hari pukul 00:00 WIB (17:00 UTC)
-    - cron: "0 17 * * *"
+    # Setiap 3 jam di menit ke-23 (menghindari antrean puncak menit :00 GitHub Actions)
+    - cron: "23 */3 * * *"
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/update-formasi.yml"
+      - "fetch_data.py"
   workflow_dispatch:
 
 permissions:
@@ -26,7 +32,30 @@ jobs:
           python-version: "3.12"
 
       - name: Fetch latest formasi data
-        run: python fetch_data.py --only-if-changed --min-records 1
+        run: |
+          set +e
+          OUTPUT=$(python fetch_data.py --only-if-changed --min-records 1 2>&1)
+          STATUS=$?
+          set -e
+          echo "$OUTPUT"
+          if [ $STATUS -eq 0 ]; then
+            echo "✅ **Fetch SSCASN API berhasil.**" >> "$GITHUB_STEP_SUMMARY"
+            echo '```text' >> "$GITHUB_STEP_SUMMARY"
+            echo "$OUTPUT" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          elif echo "$OUTPUT" | grep -qE "HTTP (500|502|503|504)"; then
+            echo "::warning::Endpoint SSCASN BKN sedang mengalami gangguan server (5xx). Data sebelumnya tetap dipertahankan."
+            echo "⚠️ **Server BKN sedang error 5xx (koneksi dari GitHub Actions tembus ke server BKN, namun upstream BKN sedang gangguan). Data lama dipertahankan.**" >> "$GITHUB_STEP_SUMMARY"
+            echo '```text' >> "$GITHUB_STEP_SUMMARY"
+            echo "$OUTPUT" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "❌ **Fetch SSCASN API gagal (kemungkinan timeout / blokir IP / perubahan skema).**" >> "$GITHUB_STEP_SUMMARY"
+            echo '```text' >> "$GITHUB_STEP_SUMMARY"
+            echo "$OUTPUT" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            exit $STATUS
+          fi
 
       - name: Sync agency logos
         run: python fetch_logos.py
