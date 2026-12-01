@@ -2,14 +2,8 @@ name: Update Data Formasi CASN
 
 on:
   schedule:
-    # Setiap 3 jam di menit ke-23 (menghindari antrean puncak menit :00 GitHub Actions)
-    - cron: "23 */3 * * *"
-  push:
-    branches:
-      - main
-    paths:
-      - ".github/workflows/update-formasi.yml"
-      - "fetch_data.py"
+    # Setiap hari pukul 02:30 WIB (19:30 UTC)
+    - cron: "30 19 * * *"
   workflow_dispatch:
 
 permissions:
